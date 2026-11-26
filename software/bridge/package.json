@@ -1,0 +1,16 @@
+{
+  "name": "bridge",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "mqtt": "^5.16.1"
+  },
+  "optionalDependencies": {
+    "@serialport/parser-readline": "^13.0.0",
+    "serialport": "^13.0.0"
+  },
+  "scripts": {
+    "start": "node index.js"
+  }
+}

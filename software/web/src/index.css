@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* Дизайн-токены — см. web/DESIGN.md. Tailwind v4 превращает их в классы: bg-canvas, text-muted, text-accent… */
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+
+  --color-canvas: #f4f4f5;
+  --color-surface: #ffffff;
+  --color-ink: #18181b;
+  --color-muted: #71717a;
+  --color-quiet: #a1a1aa;
+  --color-line: #e4e4e7;
+
+  --color-accent: #2f5bd3;
+  --color-accent-ink: #2649ae;
+  --color-accent-wash: #eef2fc;
+
+  --color-ok: #2e7d4f;
+  --color-ok-wash: #eaf4ee;
+  --color-warn: #a15c07;
+  --color-warn-wash: #fbf3e4;
+  --color-bad: #b42318;
+  --color-bad-wash: #fceeec;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-panel: 0 1px 2px rgba(24, 24, 27, 0.04), 0 12px 32px -16px rgba(24, 24, 27, 0.1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Нижняя навигация не должна перекрывать контент на iPhone с «чёлкой». */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Каскадное появление строк: style={{ '--i': index }} */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rise {
+  animation: rise 0.45s var(--ease-spring) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+}
+
+/* «Подпрыгивание» счётчика при изменении (элемент перемонтируется по key). */
+@keyframes tick {
+  from {
+    transform: translateY(8%) scale(0.98);
+    opacity: 0.6;
+  }
+}
+.tick {
+  display: inline-block;
+  animation: tick 0.35s var(--ease-spring);
+}
+
+/* Живая точка: идущая сессия, устройство онлайн. */
+@keyframes halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: halo 1.6s var(--ease-spring) infinite;
+}
+
+/* Волна писка в режиме поиска: длительность = реальный период писка. */
+@keyframes beep-wave {
+  from {
+    transform: scale(0.86);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+}
+.beep-wave {
+  animation: beep-wave var(--period, 1000ms) var(--ease-spring) infinite;
+}
+
+/* Скелетон загрузки. */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #ececee 0%, #f6f6f7 50%, #ececee 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

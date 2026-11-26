@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Корпус RFID-сканера</title>
+<style>
+  :root { --bg: #eef2f6; --panel: #ffffff; --text: #14202e; --muted: #556275; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1b2d; --panel: #16263c; --text: #eaf0f6; --muted: #9fb0c4; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #ui { position: absolute; top: 12px; left: 12px; background: var(--panel); padding: 12px 14px; border-radius: 10px; max-width: 290px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  #ui h1 { font-size: 15px; margin: 0 0 8px; }
+  #ui label { display: block; margin: 4px 0; cursor: pointer; }
+  #ui small { color: var(--muted); display: block; margin-top: 8px; }
+  #ui input[type=range] { width: 100%; }
+  body.clean #ui { display: none; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Корпус RFID-сканера</h1>
+  <label>Разнести детали <input type="range" id="explode" min="0" max="1" step="0.01" value="0.6"></label>
+  <label><input type="checkbox" id="lid" checked> Крышка</label>
+  <label><input type="checkbox" id="ghost"> Полупрозрачный корпус</label>
+  <label><input type="checkbox" id="boards" checked> Платы и компоненты</label>
+  <small>Синий — RC522, зелёный — плата 5×7, чёрный — ESP32, жёлтый — TP4056, фиолетовый — MT3608, красный — отсек 18650, серый — кнопка 6×6. Вращение — мышью или пальцем.</small>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+const P = await (await fetch('stl/params.json')).json();
+const qs = new URLSearchParams(location.search);
+if (qs.has('clean')) document.body.classList.add('clean');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 1, 5000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4656, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+sun.position.set(200, -260, 380);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x9fc3ff, 0.6);
+rim.position.set(-300, 200, 100);
+scene.add(rim);
+
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(P.BODY_L / 2, 0, -20);
+camera.position.set(P.BODY_L / 2 + 230, -330, 170);
+
+// Разнесение по группам (мм на значение ползунка 1)
+const EXPLODE = { lid: [0, 0, 55], handle: [0, 0, -45], cap: [-12, 0, -95], body: [0, 0, 0] };
+const loader = new STLLoader();
+const shellMats = [];
+const groups = {};
+const meshes = [];
+for (const p of P.parts) {
+  const geo = await loader.loadAsync(p.file);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: p.shell ? 0.55 : 0.4, metalness: 0.05, transparent: true });
+  if (p.shell) shellMats.push(mat);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData = p;
+  (groups[p.group] ||= new THREE.Group()).add(mesh);
+  meshes.push(mesh);
+}
+for (const g of Object.values(groups)) scene.add(g);
+
+const state = { explode: 0.6, lid: true, ghost: false, boards: true };
+function apply() {
+  for (const [name, g] of Object.entries(groups)) {
+    const v = EXPLODE[name] || [0, 0, 0];
+    g.position.set(v[0] * state.explode, v[1] * state.explode, v[2] * state.explode);
+  }
+  for (const m of meshes) {
+    if (m.userData.group === 'lid' && m.userData.shell) m.visible = state.lid;
+    if (!m.userData.shell) m.visible = state.boards && (m.userData.group !== 'lid' || state.lid);
+  }
+  for (const mat of shellMats) { mat.opacity = state.ghost ? 0.28 : 1; mat.depthWrite = !state.ghost; }
+}
+const $ = (id) => document.getElementById(id);
+$('explode').oninput = (e) => { state.explode = +e.target.value; apply(); };
+for (const id of ['lid', 'ghost', 'boards']) $(id).onchange = (e) => { state[id] = e.target.checked; apply(); };
+apply();
+
+// ---------- API для записи видео ----------
+const byName = {};
+for (const m of meshes) {
+  const name = m.userData.file.split('/').pop().replace('.stl', '');
+  byName[name] = m;
+  m.geometry.computeBoundingBox();
+  m.userData.center = m.geometry.boundingBox.getCenter(new THREE.Vector3());
+}
+// Реквизит для сцены «как работает»: коробка с NFC-меткой и волны от антенны
+const props = new THREE.Group();
+const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(120, 160, 120),
+  new THREE.MeshStandardMaterial({ color: 0xc8a06a, roughness: 0.9 }));
+boxMesh.position.set(0, 0, 0);
+const tape = new THREE.Mesh(new THREE.BoxGeometry(122, 40, 2), new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.7 }));
+tape.position.set(0, 0, 60);
+const tag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 34, 34), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+tag.position.set(-60.8, 0, 0);
+const coil = new THREE.Mesh(new THREE.RingGeometry(9, 12, 40), new THREE.MeshStandardMaterial({ color: 0xb87333, side: THREE.DoubleSide }));
+coil.rotation.y = Math.PI / 2; coil.position.set(-61.7, 0, 0);
+props.add(boxMesh, tape, tag, coil);
+props.visible = false;
+scene.add(props);
+const waves = [];
+for (let i = 0; i < 3; i++) {
+  const w = new THREE.Mesh(new THREE.RingGeometry(14, 16.5, 64),
+    new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+  w.rotation.y = Math.PI / 2;
+  scene.add(w); waves.push(w);
+}
+let frameW = innerWidth, frameH = innerHeight;
+window.viewer = {
+  THREE, scene, camera, byName, props, waves,
+  set(s) { Object.assign(state, s); apply(); },
+  size(w, h) {
+    frameW = w; frameH = h;
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+    renderer.domElement.style.width = '100vw'; renderer.domElement.style.height = 'auto';
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  },
+  cam(az, el, dist, tgt = [P.BODY_L / 2, 0, -20]) {
+    const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+    controls.target.set(...tgt);
+    camera.position.set(tgt[0] + dist * Math.cos(e) * Math.cos(a), tgt[1] + dist * Math.cos(e) * Math.sin(a), tgt[2] + dist * Math.sin(e));
+    controls.update();
+  },
+  // Положение/видимость/подсветка отдельной детали (смещение относительно сборки)
+  pose(name, { off, visible, opacity, emissive } = {}) {
+    const m = byName[name];
+    if (!m) throw new Error('нет детали ' + name);
+    if (off) m.position.set(...off);
+    if (visible !== undefined) m.visible = visible;
+    if (opacity !== undefined) { m.material.opacity = opacity; m.material.depthWrite = opacity > 0.99; }
+    if (emissive !== undefined) { m.material.emissive = new THREE.Color(emissive ? m.userData.color : 0x000000); m.material.emissiveIntensity = emissive || 0; }
+  },
+  names: () => Object.keys(byName),
+  center: (name) => byName[name].userData.center.toArray(),
+  async capture(sceneName, i) {
+    renderer.render(scene, camera);
+    const blob = await new Promise((r) => renderer.domElement.toBlob(r, 'image/jpeg', 0.9));
+    await fetch(`http://127.0.0.1:8771/frame/${sceneName}/${i}`, { method: 'POST', body: blob });
+  },
+  ready: true,
+};
+window.viewerReady = true;
+
+addEventListener('resize', () => {
+  if (qs.has('record')) return;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+if (!qs.has('record')) renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

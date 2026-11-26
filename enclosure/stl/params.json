@@ -1,0 +1,96 @@
+{
+ "BODY_L": 93.09999999999998,
+ "BODY_H": 47.0,
+ "parts": [
+  {
+   "file": "stl/body_model.stl",
+   "color": "#a8bccd",
+   "group": "body",
+   "shell": true
+  },
+  {
+   "file": "stl/lid_model.stl",
+   "color": "#c9d6df",
+   "group": "lid",
+   "shell": true
+  },
+  {
+   "file": "stl/handle_model.stl",
+   "color": "#8fa6ba",
+   "group": "handle",
+   "shell": true
+  },
+  {
+   "file": "stl/cap_model.stl",
+   "color": "#6f8aa3",
+   "group": "cap",
+   "shell": true
+  },
+  {
+   "file": "stl/c_rc522.stl",
+   "color": "#1f6feb",
+   "group": "body",
+   "shell": false
+  },
+  {
+   "file": "stl/c_perf.stl",
+   "color": "#2da44e",
+   "group": "body",
+   "shell": false
+  },
+  {
+   "file": "stl/c_esp32.stl",
+   "color": "#222222",
+   "group": "body",
+   "shell": false
+  },
+  {
+   "file": "stl/c_tp4056.stl",
+   "color": "#d29922",
+   "group": "body",
+   "shell": false
+  },
+  {
+   "file": "stl/c_mt3608.stl",
+   "color": "#8250df",
+   "group": "body",
+   "shell": false
+  },
+  {
+   "file": "stl/c_led-9.stl",
+   "color": "#ff5f56",
+   "group": "lid",
+   "shell": false
+  },
+  {
+   "file": "stl/c_led0.stl",
+   "color": "#2da44e",
+   "group": "lid",
+   "shell": false
+  },
+  {
+   "file": "stl/c_led9.stl",
+   "color": "#f2cc60",
+   "group": "lid",
+   "shell": false
+  },
+  {
+   "file": "stl/c_buzzer.stl",
+   "color": "#30363d",
+   "group": "lid",
+   "shell": false
+  },
+  {
+   "file": "stl/c_button.stl",
+   "color": "#57606a",
+   "group": "handle",
+   "shell": false
+  },
+  {
+   "file": "stl/c_holder18650.stl",
+   "color": "#cf222e",
+   "group": "handle",
+   "shell": false
+  }
+ ]
+}

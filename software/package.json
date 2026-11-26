@@ -1,0 +1,31 @@
+{
+  "name": "rfid-inventory-demo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Демо софтверной части ручного UHF RFID-сканера для пищевого склада",
+  "workspaces": [
+    "server",
+    "web",
+    "simulator",
+    "bridge",
+    "mock-erp"
+  ],
+  "scripts": {
+    "demo": "concurrently -k -n server,erp,web,sim -c blue,magenta,green,yellow \"npm:server\" \"npm:erp\" \"npm:web\" \"npm:sim:wait\"",
+    "stack": "concurrently -k -n server,erp,web -c blue,magenta,green \"npm:server\" \"npm:erp\" \"npm:web\"",
+    "server": "npm run start -w server",
+    "erp": "npm run start -w mock-erp",
+    "web": "npm run dev -w web",
+    "sim": "npm run start -w simulator",
+    "sim:wait": "wait-on -t 60000 tcp:127.0.0.1:1883 && npm run start -w simulator",
+    "bridge": "npm run start -w bridge --",
+    "reset": "npm run reset -w server && npm run reset -w mock-erp"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "wait-on": "^9.5.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

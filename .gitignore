@@ -1,0 +1,14 @@
+# Материалы курса и личные файлы в этой папке — не часть проекта
+*.pdf
+*.pptx
+*.docx
+share/
+.claude/
+.DS_Store
+
+# Зависимости, сборки и локальные базы
+node_modules/
+**/.pio/
+software/web/dist/
+software/server/data/
+software/mock-erp/data/

@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1260" viewBox="0 0 1800 1260" font-family="-apple-system, Segoe UI, Roboto, Arial, sans-serif">
+<rect width="1800" height="1260" fill="#ffffff"/>
+<text x="40" y="56" font-size="32" fill="#14202e" text-anchor="start" font-weight="700">Схема подключения ручного RFID-сканера</text>
+<text x="40" y="90" font-size="18" fill="#5b6878" text-anchor="start" font-weight="400">ESP32 DevKit 30 pin + RC522 + курок + зуммер + 3 светодиода + питание от 18650. Пины как в firmware/esp32_scanner/src/config.h</text>
+<rect x="740" y="160" width="320" height="762" rx="14" fill="#1b2a3a" stroke="#0d1620" stroke-width="2"/>
+<rect x="810" y="180" width="180" height="110" rx="6" fill="#c7cdd4" stroke="#8b949e" stroke-width="2"/>
+<text x="900.0" y="230" font-size="20" fill="#14202e" text-anchor="middle" font-weight="700">ESP32-WROOM-32</text>
+<text x="900.0" y="256" font-size="15" fill="#5b6878" text-anchor="middle" font-weight="400">антенна вверху</text>
+<text x="900.0" y="907" font-size="15" fill="#c9d1d9" text-anchor="middle" font-weight="400">USB (Type-C / micro)</text>
+<circle cx="740" cy="330" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="336" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">EN</text>
+<circle cx="740" cy="368" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="374" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">VP</text>
+<circle cx="740" cy="406" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="412" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">VN</text>
+<circle cx="740" cy="444" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="450" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">D34</text>
+<circle cx="740" cy="482" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="488" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">D35</text>
+<circle cx="740" cy="520" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="526" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">D32</text>
+<circle cx="740" cy="558" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="564" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">D33</text>
+<circle cx="740" cy="596" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="602" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">D25</text>
+<circle cx="740" cy="634" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="640" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">D26</text>
+<circle cx="740" cy="672" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="678" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">D27</text>
+<circle cx="740" cy="710" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="716" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">D14</text>
+<circle cx="740" cy="748" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="754" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">D12</text>
+<circle cx="740" cy="786" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="792" font-size="16" fill="#8b949e" text-anchor="start" font-weight="400">D13</text>
+<circle cx="740" cy="824" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="830" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">GND</text>
+<circle cx="740" cy="862" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="756" y="868" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">VIN</text>
+<circle cx="1060" cy="330" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="336" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">D23</text>
+<circle cx="1060" cy="368" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="374" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">D22</text>
+<circle cx="1060" cy="406" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="412" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">TX0</text>
+<circle cx="1060" cy="444" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="450" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">RX0</text>
+<circle cx="1060" cy="482" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="488" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">D21</text>
+<circle cx="1060" cy="520" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="526" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">D19</text>
+<circle cx="1060" cy="558" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="564" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">D18</text>
+<circle cx="1060" cy="596" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="602" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">D5</text>
+<circle cx="1060" cy="634" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="640" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">TX2</text>
+<circle cx="1060" cy="672" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="678" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">RX2</text>
+<circle cx="1060" cy="710" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="716" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">D4</text>
+<circle cx="1060" cy="748" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="754" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">D2</text>
+<circle cx="1060" cy="786" r="7" fill="#6e7781" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="792" font-size="16" fill="#8b949e" text-anchor="end" font-weight="400">D15</text>
+<circle cx="1060" cy="824" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="830" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">GND</text>
+<circle cx="1060" cy="862" r="7" fill="#f2cc60" stroke="#0d1620" stroke-width="2"/>
+<text x="1044" y="868" font-size="16" fill="#ffffff" text-anchor="end" font-weight="700">3V3</text>
+<rect x="1430" y="300" width="300" height="470" rx="12" fill="#1f6feb" stroke="#0b3d91" stroke-width="2"/>
+<rect x="1490" y="340" width="200" height="300" rx="18" fill="none" stroke="#9cc3ff" stroke-width="5"/>
+<text x="1600.0" y="480" font-size="30" fill="#ffffff" text-anchor="middle" font-weight="700">RC522</text>
+<text x="1600.0" y="512" font-size="18" fill="#dbe9ff" text-anchor="middle" font-weight="400">13,56 МГц</text>
+<text x="1600.0" y="710" font-size="15" fill="#dbe9ff" text-anchor="middle" font-weight="400">антенна смотрит вперёд,</text>
+<text x="1600.0" y="732" font-size="15" fill="#dbe9ff" text-anchor="middle" font-weight="400">к передней стенке корпуса</text>
+<circle cx="1430" cy="350" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="356" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">SDA</text>
+<circle cx="1430" cy="402" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="408" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">SCK</text>
+<circle cx="1430" cy="454" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="460" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">MOSI</text>
+<circle cx="1430" cy="506" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="512" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">MISO</text>
+<circle cx="1430" cy="558" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="564" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">IRQ</text>
+<circle cx="1430" cy="610" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="616" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">GND</text>
+<circle cx="1430" cy="662" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="668" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">RST</text>
+<circle cx="1430" cy="714" r="7" fill="#f2cc60" stroke="#0b3d91" stroke-width="2"/>
+<text x="1446" y="720" font-size="16" fill="#ffffff" text-anchor="start" font-weight="700">3.3V</text>
+<polyline points="1060,596 1120,596 1120,350 1430,350" fill="none" stroke="#e36209" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="596" r="6" fill="#e36209"/>
+<circle cx="1430" cy="350" r="6" fill="#e36209"/>
+<polyline points="1060,558 1160,558 1160,402 1430,402" fill="none" stroke="#bf8700" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="558" r="6" fill="#bf8700"/>
+<circle cx="1430" cy="402" r="6" fill="#bf8700"/>
+<polyline points="1060,330 1200,330 1200,454 1430,454" fill="none" stroke="#0969da" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="330" r="6" fill="#0969da"/>
+<circle cx="1430" cy="454" r="6" fill="#0969da"/>
+<polyline points="1060,520 1240,520 1240,506 1430,506" fill="none" stroke="#8250df" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="520" r="6" fill="#8250df"/>
+<circle cx="1430" cy="506" r="6" fill="#8250df"/>
+<polyline points="1060,710 1280,710 1280,662 1430,662" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="710" r="6" fill="#57606a"/>
+<circle cx="1430" cy="662" r="6" fill="#57606a"/>
+<polyline points="1060,862 1320,862 1320,714 1430,714" fill="none" stroke="#d1242f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="862" r="6" fill="#d1242f"/>
+<circle cx="1430" cy="714" r="6" fill="#d1242f"/>
+<polyline points="1060,824 1360,824 1360,610 1430,610" fill="none" stroke="#24292f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="824" r="6" fill="#24292f"/>
+<circle cx="1430" cy="610" r="6" fill="#24292f"/>
+<text x="1418" y="564" font-size="14" fill="#5b6878" text-anchor="end" font-weight="400">не подключать</text>
+<polyline points="740,520 690,520 690,260 560,260" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="520" r="6" fill="#57606a"/>
+<rect x="508" y="249" width="52" height="22" rx="4" fill="#f6f8fa" stroke="#14202e" stroke-width="2"/>
+<text x="534" y="266" font-size="13" fill="#14202e" text-anchor="middle" font-weight="400">220 Ω</text>
+<polyline points="508,260 420,260" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="260" r="17" fill="#ff5f56" stroke="#14202e" stroke-width="2"/>
+<text x="400" y="234" font-size="15" fill="#14202e" text-anchor="middle" font-weight="400">LED красный · GPIO32</text>
+<text x="422" y="282" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">+</text>
+<text x="366" y="282" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">−</text>
+<polyline points="383,260 90,260" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="740,558 664,558 664,380 560,380" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="558" r="6" fill="#57606a"/>
+<rect x="508" y="369" width="52" height="22" rx="4" fill="#f6f8fa" stroke="#14202e" stroke-width="2"/>
+<text x="534" y="386" font-size="13" fill="#14202e" text-anchor="middle" font-weight="400">220 Ω</text>
+<polyline points="508,380 420,380" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="380" r="17" fill="#2da44e" stroke="#14202e" stroke-width="2"/>
+<text x="400" y="354" font-size="15" fill="#14202e" text-anchor="middle" font-weight="400">LED зелёный · GPIO33</text>
+<text x="422" y="402" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">+</text>
+<text x="366" y="402" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">−</text>
+<polyline points="383,380 90,380" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="740,596 638,596 638,500 560,500" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="596" r="6" fill="#57606a"/>
+<rect x="508" y="489" width="52" height="22" rx="4" fill="#f6f8fa" stroke="#14202e" stroke-width="2"/>
+<text x="534" y="506" font-size="13" fill="#14202e" text-anchor="middle" font-weight="400">220 Ω</text>
+<polyline points="508,500 420,500" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="500" r="17" fill="#f2cc60" stroke="#14202e" stroke-width="2"/>
+<text x="400" y="474" font-size="15" fill="#14202e" text-anchor="middle" font-weight="400">LED жёлтый · GPIO25</text>
+<text x="422" y="522" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">+</text>
+<text x="366" y="522" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">−</text>
+<polyline points="383,500 90,500" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="740,634 612,634 612,620 560,620" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="634" r="6" fill="#57606a"/>
+<polyline points="560,620 426,620" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="620" r="26" fill="#30363d" stroke="#14202e" stroke-width="2"/>
+<circle cx="400" cy="620" r="6" fill="#8b949e"/>
+<text x="400" y="584" font-size="15" fill="#14202e" text-anchor="middle" font-weight="400">Зуммер пассивный · GPIO26</text>
+<text x="430" y="612" font-size="15" fill="#14202e" text-anchor="start" font-weight="400">+</text>
+<polyline points="374,620 90,620" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="740,672 586,672 586,740 560,740" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="672" r="6" fill="#57606a"/>
+<polyline points="560,740 422,740" fill="none" stroke="#57606a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="378" y="718" width="44" height="44" rx="4" fill="#30363d" stroke="#14202e" stroke-width="2"/>
+<circle cx="400" cy="740" r="9" fill="#8b949e" stroke="#0d1117" stroke-width="2"/>
+<text x="400" y="706" font-size="15" fill="#14202e" text-anchor="middle" font-weight="400">Курок: кнопка 6×6 из набора · GPIO27</text>
+<polyline points="378,740 90,740" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="90,220 90,1215" fill="none" stroke="#24292f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="740,824 90,824" fill="none" stroke="#24292f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="824" r="6" fill="#24292f"/>
+<text x="80" y="206" font-size="15" fill="#14202e" text-anchor="start" font-weight="700">общий GND</text>
+<rect x="150" y="960" width="230" height="110" rx="10" fill="#fff3cd" stroke="#14202e" stroke-width="2"/>
+<rect x="175" y="995" width="170" height="44" rx="10" fill="#2da44e" stroke="#14202e" stroke-width="2"/>
+<rect x="345" y="1007" width="10" height="20" fill="#14202e"/>
+<text x="265" y="986" font-size="17" fill="#14202e" text-anchor="middle" font-weight="700">18650 в отсеке</text>
+<text x="260" y="1024" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">3,7 В · 2000 мА·ч</text>
+<text x="265" y="1062" font-size="14" fill="#5b6878" text-anchor="middle" font-weight="400">в рукоятке</text>
+<rect x="520" y="960" width="250" height="130" rx="10" fill="#1b2a3a" stroke="#0d1620" stroke-width="2"/>
+<text x="645" y="990" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="700">TP4056 Type-C</text>
+<text x="645" y="1014" font-size="14" fill="#c9d1d9" text-anchor="middle" font-weight="400">зарядка + защита</text>
+<text x="534" y="1047" font-size="15" fill="#f2cc60" text-anchor="start" font-weight="700">B+</text>
+<text x="534" y="1077" font-size="15" fill="#f2cc60" text-anchor="start" font-weight="700">B−</text>
+<text x="756" y="1047" font-size="15" fill="#f2cc60" text-anchor="end" font-weight="700">OUT+</text>
+<text x="756" y="1077" font-size="15" fill="#f2cc60" text-anchor="end" font-weight="700">OUT−</text>
+<rect x="615" y="1072" width="60" height="22" rx="6" fill="#8b949e" stroke="#0d1620" stroke-width="2"/>
+<text x="645" y="1118" font-size="14" fill="#5b6878" text-anchor="middle" font-weight="400">Type-C для зарядки — наружу</text>
+<polyline points="355,1017 440,1017 440,1042 520,1042" fill="none" stroke="#d1242f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="175,1017 165,1017 165,1100 460,1100 460,1072 520,1072" fill="none" stroke="#24292f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="900" y="960" width="250" height="130" rx="10" fill="#0d1117" stroke="#0d1620" stroke-width="2"/>
+<text x="1025" y="990" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="700">MT3608 (повышающий)</text>
+<text x="1025" y="1014" font-size="16" fill="#ffb3b3" text-anchor="middle" font-weight="700">выставить 5,0 В!</text>
+<text x="914" y="1047" font-size="15" fill="#f2cc60" text-anchor="start" font-weight="700">IN+</text>
+<text x="914" y="1077" font-size="15" fill="#f2cc60" text-anchor="start" font-weight="700">IN−</text>
+<text x="1136" y="1047" font-size="15" fill="#f2cc60" text-anchor="end" font-weight="700">OUT+</text>
+<text x="1136" y="1077" font-size="15" fill="#f2cc60" text-anchor="end" font-weight="700">OUT−</text>
+<polyline points="770,1042 900,1042" fill="none" stroke="#d1242f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="770,1072 900,1072" fill="none" stroke="#24292f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="835.0" y="1032" font-size="14" fill="#5b6878" text-anchor="middle" font-weight="400">3,0–4,2 В</text>
+<polyline points="1150,1042 1200,1042 1200,942 690,942 690,862 740,862" fill="none" stroke="#d1242f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="862" r="6" fill="#d1242f"/>
+<text x="1210" y="937" font-size="16" fill="#d1242f" text-anchor="start" font-weight="700">+5 В → VIN</text>
+<polyline points="1150,1072 1230,1072 1230,1215 90,1215 90,1010" fill="none" stroke="#24292f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1280" y="960" width="500" height="270" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="2"/>
+<text x="1300" y="992" font-size="20" fill="#14202e" text-anchor="start" font-weight="700">Важно</text>
+<text x="1300" y="1024" font-size="15" fill="#14202e" text-anchor="start" font-weight="600">1. RC522 — только 3,3 В (пин 3V3).</text>
+<text x="1320" y="1043" font-size="14" fill="#5b6878" text-anchor="start" font-weight="400">От 5 В модуль сгорит.</text>
+<text x="1300" y="1066" font-size="15" fill="#14202e" text-anchor="start" font-weight="600">2. MT3608: сначала выставить 5,0 В</text>
+<text x="1320" y="1085" font-size="14" fill="#5b6878" text-anchor="start" font-weight="400">мультиметром, потом подключать ESP32.</text>
+<text x="1300" y="1108" font-size="15" fill="#14202e" text-anchor="start" font-weight="600">3. Все GND соединены вместе:</text>
+<text x="1320" y="1127" font-size="14" fill="#5b6878" text-anchor="start" font-weight="400">ESP32, RC522, TP4056, MT3608, периферия.</text>
+<text x="1300" y="1150" font-size="15" fill="#14202e" text-anchor="start" font-weight="600">4. Подписи пинов сверяйте с вашей платой:</text>
+<text x="1320" y="1169" font-size="14" fill="#5b6878" text-anchor="start" font-weight="400">у клонов порядок бывает другим.</text>
+<text x="1300" y="1192" font-size="15" fill="#14202e" text-anchor="start" font-weight="600">5. Пока ESP32 подключена по USB к ноутбуку,</text>
+<text x="1320" y="1211" font-size="14" fill="#5b6878" text-anchor="start" font-weight="400">аккумулятор можно не подключать.</text>
+</svg>
