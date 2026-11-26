@@ -1,5 +1,6 @@
 // ERP: подтянуть остатки, отправить результат инвентаризации, CSV, журнал обменов.
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Download, ExternalLink, Send, Upload, RefreshCw, Check, X, ChevronDown, ArrowLeftRight } from 'lucide-react';
 import { api, useApi, useSocket, fmtDateTime } from '../api.js';
 import { Page, Panel, Section, Button, ButtonLink, ErrorText, EmptyState, List, Segmented, Skeleton } from '../components/ui.jsx';
@@ -71,9 +72,16 @@ export default function Erp() {
           {info?.adapter === 'mock' && (
             <>
               Отдельный сервис со своей базой.{' '}
-              <a href={erpUrl} target="_blank" rel="noreferrer" className="text-accent inline-flex items-center gap-1 min-h-11 align-middle">
-                Открыть Mock-ERP <ExternalLink size={14} />
-              </a>
+              {import.meta.env.VITE_DEMO ? (
+                // В демо mock-ERP живёт в этой же вкладке: новая вкладка начала бы с пустыми данными
+                <Link to="/mock-erp" className="text-accent inline-flex items-center gap-1 min-h-11 align-middle">
+                  Открыть Mock-ERP <ExternalLink size={14} />
+                </Link>
+              ) : (
+                <a href={erpUrl} target="_blank" rel="noreferrer" className="text-accent inline-flex items-center gap-1 min-h-11 align-middle">
+                  Открыть Mock-ERP <ExternalLink size={14} />
+                </a>
+              )}
             </>
           )}
           {info?.adapter === 'file' && (

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd software && npm install --workspace=web --include-workspace-root",
+  "buildCommand": "cd software && npm run build:demo --workspace=web",
+  "outputDirectory": "software/web/dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

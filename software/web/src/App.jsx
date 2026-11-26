@@ -10,6 +10,9 @@ import Boxes from './pages/Boxes.jsx';
 import BoxPage from './pages/BoxPage.jsx';
 import History from './pages/History.jsx';
 import Erp from './pages/Erp.jsx';
+import { DemoBanner, MockErpPage } from './demo/DemoBits.jsx';
+
+const DEMO = Boolean(import.meta.env.VITE_DEMO);
 
 const tabs = [
   { to: '/', label: 'Сканер', icon: Radio },
@@ -47,7 +50,9 @@ export default function App() {
         </nav>
       </aside>
 
+      {DEMO && <DemoBanner />}
       <Routes>
+        {DEMO && <Route path="/mock-erp" element={<MockErpPage />} />}
         <Route path="/" element={<Home />} />
         <Route path="/session/:id" element={<Session />} />
         <Route path="/session/:id/report" element={<Report />} />

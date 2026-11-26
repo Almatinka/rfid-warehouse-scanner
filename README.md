@@ -43,6 +43,20 @@ npm run demo
 
 Демо-данные создаются при первом запуске. Сбросить их: `npm run reset`.
 
+## Онлайн-демо (Vercel)
+
+На Vercel работает демо-сборка: сервер, учётная система (mock-ERP) и симулятор сканера запускаются прямо в браузере, на демо-данных. Это тот же код из `software/server`, `software/mock-erp` и `software/simulator`. Node-зависимости подменены заглушками из `software/web/src/demo/`, база SQLite работает через sql.js (WebAssembly) и хранится в браузере.
+
+Настоящий сканер (ESP32) к онлайн-демо не подключается: для работы с железом сервер запускается на ноутбуке (`npm run demo`).
+
+Собрать демо локально:
+
+```bash
+cd software
+npm run build:demo --workspace=web
+npm run preview --workspace=web
+```
+
 ## Схема подключения
 
 ![Схема](wiring/wiring.png)

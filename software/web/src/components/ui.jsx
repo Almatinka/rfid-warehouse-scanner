@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ClipboardCheck, Hash, Radar, Tag, TriangleAlert, Check } from 'lucide-react';
 import { daysLeft, fmtDate } from '../api.js';
+import { downloadFromApi } from '../demo/DemoBits.jsx';
 
 // Режимы сканера. led — цвет светодиода на устройстве (показываем маленькой точкой).
 export const MODES = {
@@ -109,8 +110,14 @@ export function Button({ children, variant = 'primary', icon: Icon, className = 
 }
 
 export function ButtonLink({ to, children, variant = 'secondary', icon: Icon, className = '', ...props }) {
-  const El = to.startsWith('/api') || to.startsWith('http') ? 'a' : Link;
-  const linkProps = El === 'a' ? { href: to } : { to };
+  // В демо-сборке /api не существует на хостинге: файл берём через перехваченный fetch
+  const demoDownload = import.meta.env.VITE_DEMO && to.startsWith('/api');
+  const El = demoDownload ? 'button' : to.startsWith('/api') || to.startsWith('http') ? 'a' : Link;
+  const linkProps = demoDownload
+    ? { type: 'button', onClick: () => downloadFromApi(to) }
+    : El === 'a'
+      ? { href: to }
+      : { to };
   return (
     <El
       {...linkProps}
