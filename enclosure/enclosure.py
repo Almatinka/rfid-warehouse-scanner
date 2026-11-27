@@ -94,7 +94,12 @@ RAIL_Y = 15.0                 # центр салазок по Y
 RAIL_B, RAIL_T, RAIL_H = 5.0, 7.0, 2.0          # ширина у основания, сверху, высота
 RAIL_TOL = 0.25
 FLOOR_BOSS = 1.6              # утолщение дна над пазами (паз 2.2 мм в дне 2.4 мм иначе не поместится)
-LATCH_L, LATCH_W, LATCH_T, LATCH_BUMP = 13.0, 8.0, 1.6, 0.8
+# Защёлка рукоятки: гибкий язычок в ДНЕ корпуса (печатается первыми слоями на столе, слои вдоль изгиба)
+# + жёсткий зуб со скосом на площадке рукоятки. Зуб едет по канавке в дне, приподнимает язычок
+# и падает в его окно. Снять: снизу, за площадкой, поддеть язычок ногтем и выдвинуть рукоятку назад.
+LATCH_W, LATCH_BUMP = 10.0, 0.8               # ширина язычка, высота зуба
+TONGUE_X0, TONGUE_X1 = 5.5, 22.5              # свободный конец (сзади) и корень язычка
+BUMP_W, BUMP_LEN = 6.0, 3.5                   # зуб: ширина и длина скоса
 
 # Курок-рычаг: ось сверху, толкатель на уровне кнопки, «козырёк» над осью — упор в покое
 PIVOT_DZ = 11.0               # ось выше центра кнопки
@@ -329,7 +334,14 @@ def make_body():
                      (0, yc - (RAIL_T + 2 * RAIL_TOL + 4) / 2, FLOOR))
         shell -= dovetail(-1, PLATE_X1 + RAIL_TOL, yc, RAIL_B + 2 * RAIL_TOL, RAIL_T + 2 * RAIL_TOL,
                           RAIL_H + 0.2, -0.01)
-    shell -= box(4.6, LATCH_W + 1.0, FLOOR + 2, (PLATE_X0 + 0.6, -(LATCH_W + 1.0) / 2, -1))
+    # Защёлка: язычок в дне (U-прорезь, корень спереди), окно под зуб, канавка снизу для хода зуба от края
+    sl = 1.2
+    for y in (LATCH_W / 2, -LATCH_W / 2 - sl):
+        shell -= box(TONGUE_X1 - TONGUE_X0 + sl, sl, FLOOR + 2, (TONGUE_X0 - sl, y, -1))
+    shell -= box(sl, LATCH_W + 2 * sl, FLOOR + 2, (TONGUE_X0 - sl, -LATCH_W / 2 - sl, -1))
+    bx0 = PLATE_X0 + 1.0
+    shell -= box(BUMP_LEN + 0.5, BUMP_W + 0.8, FLOOR + 2, (bx0 - 0.2, -(BUMP_W + 0.8) / 2, -1))
+    shell -= box(TONGUE_X0 + 1, BUMP_W + 1.0, LATCH_BUMP + 1.25, (-1, -(BUMP_W + 1.0) / 2, -1))
     shell -= rrect(18, 16, 4).extrude(FLOOR + 2).translate([HANDLE_X + 2, 0, -1])
     return trim_top(shell)
 
@@ -441,18 +453,12 @@ def make_handle():
     for s in (1, -1):
         h += dovetail(PLATE_X0, PLATE_X1, s * RAIL_Y, RAIL_B, RAIL_T, RAIL_H, 0)
 
-    # ---- защёлка: консоль в задней части площадки, зацеп входит в окно в дне корпуса ----
-    # Консоль печатается вдоль слоёв (горизонтально), длина 13 мм — деформация ~1 %
-    lx0, lx1 = PLATE_X0, PLATE_X0 + LATCH_L
-    for y in (LATCH_W / 2, -LATCH_W / 2 - 1.2):
-        h -= box(LATCH_L, 1.2, PLATE[2] + 2, (lx0 - 0.5, y, -PLATE[2] - 1))
-    h -= box(LATCH_L + 0.5, LATCH_W, 1.5, (lx0 - 0.5, -LATCH_W / 2, -LATCH_T - 1.5))   # место для прогиба вниз
-    h -= box(LATCH_L + 0.5, LATCH_W, PLATE[2], (lx0 - 0.5, -LATCH_W / 2, -PLATE[2] - LATCH_T - 1.5))
-    bump = Manifold.batch_hull([
-        box(0.01, LATCH_W - 1, LATCH_BUMP, (lx0 + 0.8, -(LATCH_W - 1) / 2, 0)),           # отвесная грань назад
-        box(0.01, LATCH_W - 1, 0.01, (lx0 + 3.6, -(LATCH_W - 1) / 2, 0)),                 # скос вперёд (заход)
+    # ---- зуб защёлки: отвесная грань назад, скос вперёд (заход). Гнётся язычок в дне корпуса ----
+    bx0 = PLATE_X0 + 1.0
+    h += Manifold.batch_hull([
+        box(0.01, BUMP_W, LATCH_BUMP, (bx0, -BUMP_W / 2, 0)),
+        box(0.01, BUMP_W, 0.01, (bx0 + BUMP_LEN, -BUMP_W / 2, 0)),
     ])
-    h += bump
 
     # ---- окна под защёлки заглушки внизу ----
     for s in (1, -1):
@@ -496,8 +502,11 @@ def make_cap():
 # ===================== экспорт =====================
 def to_trimesh(m: Manifold) -> trimesh.Trimesh:
     mesh = m.to_mesh()
-    return trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3],
-                           faces=np.asarray(mesh.tri_verts), process=False)
+    tm = trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3],
+                         faces=np.asarray(mesh.tri_verts), process=False)
+    tm.update_faces(tm.nondegenerate_faces())      # убрать треугольники нулевой площади после булевых операций
+    tm.remove_unreferenced_vertices()
+    return tm
 
 
 def component_models():
