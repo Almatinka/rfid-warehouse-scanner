@@ -246,7 +246,11 @@ X_FRONT_IN = BODY_L - FRONT
 SLOT_X = X_FRONT_IN - RC522_GAP - RC522_T - TOL           # задняя грань платы RC522
 PERF_X0 = WALL + REAR_GAP
 PERF_Z = FLOOR + PAD_H
-ESP_Y0 = -PERF_W / 2 + 0.5                                # ESP32 у заднего левого края платы
+# ESP32 ножками в крайний ряд отверстий макетки (шаг 2.54, 18 рядов на 50 мм → ряд в 3.4 мм от края).
+# Ряды ножек ESP32 DevKit на 30 пинов — через 25.4 мм (10 шагов), плата 27 мм.
+PERF_HOLE_EDGE = (PERF_W - 17 * 2.54) / 2
+ESP_ROW = 25.4
+ESP_Y0 = -PERF_W / 2 + PERF_HOLE_EDGE - (ESP_W - ESP_ROW) / 2
 ESP_USB_Y = ESP_Y0 + ESP_W / 2
 TP_Y0 = ESP_Y0 + ESP_W + 1.0                              # TP4056 у заднего правого края
 TP_USB_Y = TP_Y0 + TP_W / 2

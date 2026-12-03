@@ -12,6 +12,8 @@ KBTU · ACEN3134 Internet of Things and Embedded Systems · финальный �
 |---|---|
 | [PROJECT_DESCRIPTION.md](PROJECT_DESCRIPTION.md) | Полное описание: компоненты, подключение, как работает, что решено и что нет |
 | [BUILD_NOW.md](BUILD_NOW.md) | Сборка: покупки (Kaspi), схема, питание, сигналы, прошивка |
+| [ASSEMBLY_GUIDE.md](ASSEMBLY_GUIDE.md) | **Гайд с нуля для новичков:** инструменты, как паять, монтаж по этапам с проверками |
+| [video/assembly_guide.mp4](video/assembly_guide.mp4) | Видео-гайд сборки с озвучкой (по ASSEMBLY_GUIDE.md) |
 | [video/rfid_scanner.mp4](video/rfid_scanner.mp4) | 40 секунд: как собрать и как работает |
 
 ## Структура
@@ -20,8 +22,11 @@ KBTU · ACEN3134 Internet of Things and Embedded Systems · финальный �
 |---|---|
 | `software/` | Сервер (Node.js, Express, Socket.IO, SQLite, MQTT-брокер aedes), веб (React, Vite, Tailwind), симулятор сканера, учебная ERP, прошивки. Подробно: [software/README.md](software/README.md) |
 | `software/firmware/esp32_scanner/` | Основная прошивка ESP32 + RC522 (PlatformIO). Ридер переключается на UHF R200 в `config.h` |
+| `software/firmware/esp32_demo/` | Автономное демо для показа: ESP32 раздаёт Wi-Fi и веб-страницу со считанными метками, ноутбук не нужен |
+| `software/firmware/esp32_hw_test/` | Проверка железа без Wi-Fi и сервера: светодиоды, зуммер, курок, RC522 |
 | `enclosure/` | Параметрическая 3D-модель корпуса (`enclosure.py`), STL для печати, 3D-просмотрщик. Подробно: [enclosure/README.md](enclosure/README.md) |
 | `wiring/` | Схема подключения (PNG, SVG и скрипт, который её рисует) |
+| `guide/` | Картинки, слайды и скрипт видео-гайда |
 | `photos/web/` | Скриншоты веб-приложения на телефоне |
 | `video/` | Видео сборки и работы |
 | `HANDHELD_TEARDOWN.md` | Разбор промышленных сканеров Zebra и Chainway |

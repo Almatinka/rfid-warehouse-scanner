@@ -12,3 +12,7 @@ node_modules/
 software/web/dist/
 software/server/data/
 software/mock-erp/data/
+
+# промежуточные файлы видео-гайда
+guide/build/
+guide/__pycache__/
