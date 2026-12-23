@@ -1,7 +1,7 @@
 // Главная: устройство, выбор режима и старт сессии.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Battery, ChevronRight, Cpu, Radar } from 'lucide-react';
+import { Battery, ChevronRight, Cpu, Power, Radar, Wifi } from 'lucide-react';
 import { api, useApi, useDevices, getSavedDevice, saveDevice, fmtDateTime } from '../api.js';
 import {
   Page, Panel, Section, Button, MODES, LedDot, LiveDot, Pill, ErrorText, EmptyState, Field, inputClass, List,
@@ -133,7 +133,7 @@ function DeviceStrip({ devices, device, deviceId, onChange }) {
             </option>
           ))}
         </select>
-        {device && (device.online ? <Pill tone="ok"><LiveDot /> онлайн</Pill> : <Pill tone="bad">офлайн</Pill>)}
+        {device && (device.online ? <Pill tone="ok"><LiveDot /> онлайн</Pill> : device.sleep ? <Pill>спит</Pill> : <Pill tone="bad">офлайн</Pill>)}
       </div>
       {device && (
         <div className="flex flex-wrap gap-2 mt-3 pl-[52px]">
@@ -143,12 +143,29 @@ function DeviceStrip({ devices, device, deviceId, onChange }) {
               <Battery size={14} /> <span className="font-mono">{device.battery}%</span>
             </Pill>
           )}
+          {device.online && device.wifiRssi < 0 && (
+            <Pill tone={device.wifiRssi < -75 ? 'bad' : device.wifiRssi < -67 ? 'warn' : undefined}>
+              <Wifi size={14} /> {device.wifiRssi < -75 ? 'слабый сигнал' : device.wifiRssi < -67 ? 'средний сигнал' : 'хороший сигнал'}{' '}
+              <span className="font-mono">{device.wifiRssi} дБм</span>
+            </Pill>
+          )}
           {device.trigger && <Pill tone="warn">курок нажат</Pill>}
           {device.mode && device.mode !== 'idle' && (
             <Pill tone="accent">
               <LedDot mode={device.mode} /> {MODES[device.mode]?.title}
             </Pill>
           )}
+        </div>
+      )}
+      {device?.sleep && !device.online && (
+        <p className="mt-3 pl-[52px] text-[14px] text-muted">Нажмите курок, чтобы включить сканер.</p>
+      )}
+      {/* Поле sleep присылает только прошивка, которая умеет засыпать. */}
+      {device?.online && device.sleep === false && (
+        <div className="mt-3 pl-[52px]">
+          <Button variant="secondary" onClick={() => api.post(`/devices/${device.id}/cmd`, { cmd: 'sleep' })}>
+            <Power size={16} /> Выключить сканер
+          </Button>
         </div>
       )}
     </Panel>

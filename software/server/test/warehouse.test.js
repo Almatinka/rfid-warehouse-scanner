@@ -223,6 +223,33 @@ test('сканер: метки сессии падают в документ, у
   assertLedger();
 });
 
+test('сканер перезагрузился: сервер возвращает режим открытой сессии', async (t) => {
+  const { hub } = await import('../src/hub.js');
+  const sent = [];
+  hub.sendCmd = (id, cmd) => sent.push(cmd);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const idle = { online: true, mode: 'idle' };
+  const s = await sessions.startSession({ mode: 'find', deviceId: 'scanner-01', targetSkuId: sku('IRP-2').id });
+  const start = sent.at(-1);
+  const n = sent.length;
+
+  sessions.resumeSession('scanner-01', idle);
+  assert.equal(sent.length, n, 'сразу после start не повторяем');
+  t.mock.timers.tick(3000);
+  sessions.resumeSession('scanner-01', { online: true, mode: 'find' });
+  sessions.resumeSession('scanner-01', { online: false });
+  assert.equal(sent.length, n, 'режим на месте или сканер отключён');
+  sessions.resumeSession('scanner-01', idle);
+  assert.deepEqual(sent.at(-1), start);
+  assert.equal(sent.length, n + 1);
+
+  await sessions.finishSession(s.id);
+  t.mock.timers.tick(3000);
+  const after = sent.length;
+  sessions.resumeSession('scanner-01', idle);
+  assert.equal(sent.length, after, 'сессия закрыта, возвращать нечего');
+});
+
 test('подсчёт → расход: просроченная коробка остаётся на складе', async () => {
   const s = await sessions.startSession({ mode: 'count', deviceId: 'scanner-01' });
   const [expired, good] = oldest('SGU-380', 2);

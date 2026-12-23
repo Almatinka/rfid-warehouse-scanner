@@ -16,3 +16,6 @@ software/mock-erp/data/
 # промежуточные файлы видео-гайда
 guide/build/
 guide/__pycache__/
+
+# настоящие имя и пароль Wi-Fi, в git лежит config.example.h
+software/firmware/esp32_scanner_arduino/config.h

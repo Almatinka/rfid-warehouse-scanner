@@ -103,6 +103,9 @@ export function buildErpStock() {
   return SKUS.map((s) => ({ sku: s.code, name: s.name, qty: s.boxes + s.erpDelta, unit: 'кор' }));
 }
 
+// Живой показ: пять товаров под пять наклеек.
+export const LIVE_SKUS = SKUS.filter((s) => ['TUSH-325', 'KGR-250', 'PLV-250', 'IRP-1', 'SGU-380'].includes(s.code));
+
 const SUPPLIERS = ['ТОО «Степной амбар»', 'ТОО «Алатау Консерв»', 'ИП «Жетісу Агро»', 'ТОО «Каскелен Пак»'];
 const CLIENTS = ['Сеть «Дастархан»', 'База снабжения «Север»', 'Магазин «Турист»', 'Экспедиция «Хан-Тенгри»', 'Столовая «Қазына»'];
 

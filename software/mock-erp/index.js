@@ -16,10 +16,11 @@ import express from 'express';
 import { buildErpStock } from '../server/src/seed-data.js';
 
 const PORT = Number(process.env.MOCK_ERP_PORT || 4100);
-const dbFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'db.json');
+const live = Boolean(process.env.LIVE || process.argv?.includes('--live')); // живой показ: свой файл, остатков нет до первого прихода
+const dbFile = process.env.MOCK_ERP_DB || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', live ? 'live.json' : 'db.json');
 
 function freshDb() {
-  return { stock: buildErpStock(), documents: [], events: [], counters: { INV: 0, RO: 0, PO: 0, SP: 0 } };
+  return { stock: live ? [] : buildErpStock(), documents: [], events: [], counters: { INV: 0, RO: 0, PO: 0, SP: 0 } };
 }
 
 function load() {

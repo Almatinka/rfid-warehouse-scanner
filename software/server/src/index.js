@@ -12,7 +12,7 @@ import { hub, devices } from './hub.js';
 import { startMqtt } from './mqtt.js';
 import { api } from './routes.js';
 
-if (seedIfEmpty(db)) console.log('[db] база пустая — загружены демо-данные');
+if (seedIfEmpty(db, config.live)) console.log(config.live ? '[db] живой показ: склад пустой, ждём настоящие метки' : '[db] база пустая — загружены демо-данные');
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -20,7 +20,11 @@ app.use('/api', api);
 
 // Если веб собран (npm run build -w web), раздаём его отсюда же — тогда хватает одного порта.
 const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
-if (fs.existsSync(webDist)) {
+// Демо-сборку (build:demo) не раздаём: в ней вместо сканера симулятор, а выглядит она так же.
+const webIndex = path.join(webDist, 'index.html');
+const demoBuild = fs.existsSync(webIndex) && fs.readFileSync(webIndex, 'utf8').includes('name="rfid-demo"');
+if (demoBuild) console.warn('[http] web/dist собран для Vercel (симулятор), раздавать его не буду. Обычная сборка: npm run build -w web');
+if (fs.existsSync(webDist) && !demoBuild) {
   app.use(express.static(webDist));
   app.get(/^\/(?!api|socket\.io).*/, (req, res) => res.sendFile(path.join(webDist, 'index.html')));
 }

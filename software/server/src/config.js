@@ -2,12 +2,16 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Живой показ (npm run live): отдельная база, пустой склад, только настоящий сканер.
+const live = Boolean(process.env.LIVE || process.argv?.includes('--live'));
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const config = {
+  live,
   httpPort: Number(process.env.PORT || 3300),
   mqttPort: Number(process.env.MQTT_PORT || 1883),
-  dbFile: process.env.DB_FILE || path.join(root, 'data', 'inventory.db'),
+  dbFile: process.env.DB_FILE || path.join(root, 'data', live ? 'live.db' : 'inventory.db'),
   dataDir: path.join(root, 'data'),
   warehouse: process.env.WAREHOUSE || 'Склад №1',
 
