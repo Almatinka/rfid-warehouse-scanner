@@ -1,133 +1,106 @@
-// Каталог: товары и их SKU. Создание товара и SKU.
+// Каталог: поиск по товарам и SKU, создание, импорт из CSV.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRight, Plus, Tag, X } from 'lucide-react';
-import { api, useApi } from '../api.js';
-import { Page, Panel, Section, Button, ButtonLink, ErrorText, Pill, Field, inputClass, List, Skeleton } from '../components/ui.jsx';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronRight, PackageSearch, Plus, Search, Upload, X } from 'lucide-react';
+import { api, useApi, useStockEvents, plural } from '../api.js';
+import { Page, Panel, Section, Button, EmptyState, ErrorText, List, Pill, Segmented, Skeleton, inputClass } from '../components/ui.jsx';
+import SkuForm from '../components/SkuForm.jsx';
+
+const FILTERS = {
+  all: (s) => !s.archived,
+  low: (s) => !s.archived && s.low,
+  expiry: (s) => !s.archived && (s.fefo === 'expired' || s.fefo === 'soon'),
+  archive: (s) => s.archived,
+};
 
 export default function Catalog() {
-  const { data: products, reload } = useApi('/products');
-  const { data: skus } = useApi('/skus');
-  const [adding, setAdding] = useState(null); // 'product' | 'sku'
-  const fefoOf = (id) => skus?.find((s) => s.id === id)?.fefo;
-  const toggle = (k) => setAdding(adding === k ? null : k);
+  const { data: skus, error: loadError, reload } = useApi('/skus?archived=1');
+  useStockEvents(reload);
+  const [params, setParams] = useSearchParams();
+  const show = FILTERS[params.get('show')] ? params.get('show') : 'all';
+  const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const count = (k) => skus?.filter(FILTERS[k]).length;
+  const rows = (skus || [])
+    .filter(FILTERS[show])
+    .filter((s) => `${s.code} ${s.name} ${s.product_name} ${s.category}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const groups = Map.groupBy ? Map.groupBy(rows, (s) => s.category || 'Без категории') : rows.reduce((m, s) => m.set(s.category || 'Без категории', [...(m.get(s.category || 'Без категории') || []), s]), new Map());
+
+  async function importCsv(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    setMessage('');
+    try {
+      const r = await api.post('/skus/import', { csv: await file.text() });
+      setMessage(`Создано ${r.created}, обновлено ${r.updated}`);
+      reload();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   return (
     <Page
       title="Каталог"
-      subtitle={products ? `${products.length} товаров · ${skus?.length ?? '…'} SKU` : ' '}
+      subtitle={skus ? `${count('all')} SKU` : ' '}
+      wide
       action={
-        <ButtonLink to="/bind" variant="primary" icon={Tag} className="!min-h-11 !px-3 text-[14px]">
-          Привязать
-        </ButtonLink>
+        <Button className="!min-h-11 !px-3 text-[14px]" icon={adding ? X : Plus} onClick={() => setAdding(!adding)}>
+          {adding ? 'Закрыть' : 'Добавить'}
+        </Button>
       }
     >
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" icon={adding === 'product' ? X : Plus} onClick={() => toggle('product')}>
-          Товар
-        </Button>
-        <Button variant="secondary" icon={adding === 'sku' ? X : Plus} onClick={() => toggle('sku')}>
-          SKU
-        </Button>
+      {adding && <SkuForm onCancel={() => setAdding(false)} onDone={() => (setAdding(false), reload())} />}
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <label className="relative block">
+          <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-quiet" />
+          <input className={`${inputClass} pl-10`} aria-label="Поиск" placeholder="Артикул или название" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <label className="min-h-12 rounded-[14px] px-4 inline-flex items-center gap-2 font-medium bg-surface border border-line cursor-pointer hover:border-zinc-300" title="Колонки: sku;name;product;category;pack;min_qty;shelf_life_days">
+          <Upload size={18} /> CSV
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={importCsv} />
+        </label>
       </div>
-      {adding === 'product' && <ProductForm onDone={() => (setAdding(null), reload())} />}
-      {adding === 'sku' && products && <SkuForm products={products} onDone={() => (setAdding(null), reload())} />}
-
-      {!products && <Skeleton rows={4} />}
-      {products?.map((p, pi) => (
-        <Section key={p.id} title={p.category}>
-          <Panel className="px-4 rise" style={{ '--i': pi }}>
-            <div className="pt-4 pb-1 font-semibold tracking-[-0.01em]">{p.name}</div>
-            {p.skus.length === 0 && <p className="text-[14px] text-muted pb-4">SKU пока нет</p>}
-            <List>
-              {p.skus.map((k) => (
-                <Link key={k.id} to={`/sku/${k.id}`} className="flex items-center gap-3 min-h-16 py-2 -mx-4 px-4 active:bg-zinc-50">
-                  <span className="flex-1 min-w-0">
-                    <span className="block font-mono font-medium text-[14px]">{k.code}</span>
-                    <span className="block text-[12px] text-muted truncate">
-                      {k.name} · {k.pack}
+      {message && <p role="status" className="rounded-2xl bg-ok-wash text-ok text-[14px] p-3">{message}</p>}
+      <ErrorText>{error || loadError}</ErrorText>
+      <Segmented
+        value={show}
+        onChange={(k) => setParams(k === 'all' ? {} : { show: k }, { replace: true })}
+        options={[['all', 'Все', count('all')], ['low', 'Мало', count('low')], ['expiry', 'Сроки', count('expiry')], ['archive', 'Архив', count('archive')]]}
+      />
+      {!skus && !loadError && <Skeleton rows={6} />}
+      {skus && rows.length === 0 && (
+        <Panel>
+          <EmptyState icon={PackageSearch} title="Ничего не найдено" hint="Измените поиск или фильтр." />
+        </Panel>
+      )}
+      <div className="lg:columns-2 lg:gap-5">
+        {[...groups].map(([category, list]) => (
+          <Section key={category} title={`${category} · ${list.length}`} className="mb-5 break-inside-avoid">
+            <Panel className="px-4">
+              <List>
+                {list.map((k) => (
+                  <Link key={k.id} to={`/sku/${k.id}`} className="flex items-center gap-3 min-h-16 py-2 -mx-4 px-4 hover:bg-zinc-50 active:bg-zinc-50 first:rounded-t-[20px] last:rounded-b-[20px]">
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-mono font-medium text-[14px]">{k.code}</span>
+                      <span className="block text-[12px] text-muted truncate">{[k.name, k.pack].filter(Boolean).join(' · ')}</span>
                     </span>
-                  </span>
-                  {fefoOf(k.id) === 'expired' && <Pill tone="bad">просрочка</Pill>}
-                  {fefoOf(k.id) === 'soon' && <Pill tone="warn">срок</Pill>}
-                  <span className="font-mono text-[18px] tabular-nums">{k.boxes}</span>
-                  <ChevronRight size={18} className="text-quiet" />
-                </Link>
-              ))}
-            </List>
-          </Panel>
-        </Section>
-      ))}
+                    {k.fefo === 'expired' ? <Pill tone="bad">просрочка</Pill> : k.fefo === 'soon' ? <Pill tone="warn">срок</Pill> : null}
+                    {k.low && !k.archived && <Pill tone="warn">мало</Pill>}
+                    <span className="font-mono text-[18px] tabular-nums" title={plural(k.boxes, 'коробка', 'коробки', 'коробок')}>{k.boxes}</span>
+                    <ChevronRight size={18} className="text-quiet" />
+                  </Link>
+                ))}
+              </List>
+            </Panel>
+          </Section>
+        ))}
+      </div>
     </Page>
-  );
-}
-
-function ProductForm({ onDone }) {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
-  const [error, setError] = useState('');
-  const submit = async (e) => {
-    e.preventDefault();
-    try {
-      await api.post('/products', { name, category });
-      onDone();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-  return (
-    <Panel className="p-4 rise">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Название товара">
-          <input className={inputClass} placeholder="Лагман с говядиной" value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Категория">
-          <input className={inputClass} placeholder="Готовые блюда (реторт)" value={category} onChange={(e) => setCategory(e.target.value)} />
-        </Field>
-        <ErrorText>{error}</ErrorText>
-        <Button className="w-full">Создать товар</Button>
-      </form>
-    </Panel>
-  );
-}
-
-function SkuForm({ products, onDone }) {
-  const [f, setF] = useState({ productId: products[0]?.id || '', code: '', name: '', pack: '' });
-  const [error, setError] = useState('');
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const submit = async (e) => {
-    e.preventDefault();
-    try {
-      await api.post('/skus', { ...f, productId: Number(f.productId) });
-      onDone();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-  return (
-    <Panel className="p-4 rise">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Товар">
-          <select className={inputClass} value={f.productId} onChange={set('productId')}>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Артикул" hint="Должен совпадать с артикулом в ERP">
-          <input className={`${inputClass} font-mono`} placeholder="LAG-300" value={f.code} onChange={set('code')} />
-        </Field>
-        <Field label="Название SKU">
-          <input className={inputClass} placeholder="Лагман с говядиной, ламистер 300 г" value={f.name} onChange={set('name')} />
-        </Field>
-        <Field label="Вложение в коробку">
-          <input className={inputClass} placeholder="30 шт" value={f.pack} onChange={set('pack')} />
-        </Field>
-        <ErrorText>{error}</ErrorText>
-        <Button className="w-full">Создать SKU</Button>
-      </form>
-    </Panel>
   );
 }

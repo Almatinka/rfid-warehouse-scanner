@@ -1,33 +1,74 @@
-// История сессий сканирования, сгруппированная по дням.
+// История: журнал движений и сессии сканирования, сгруппированные по дням.
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { History as HistoryIcon, ChevronRight } from 'lucide-react';
-import { useApi, fmtDate } from '../api.js';
-import { Page, Panel, Section, EmptyState, List, MODES, LiveDot, Pill, Skeleton, ButtonLink } from '../components/ui.jsx';
+import { useApi, useStockEvents, fmtDate } from '../api.js';
+import { Page, Panel, Section, EmptyState, List, MODES, Segmented, LiveDot, Pill, Skeleton, ButtonLink } from '../components/ui.jsx';
+import { MovementRow } from '../components/stock.jsx';
 
 const time = (s) => new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
+// Соседние записи одного дня — в одну группу.
+function byDay(rows, dateOf) {
+  const groups = [];
+  for (const r of rows || []) {
+    const day = fmtDate(dateOf(r));
+    if (groups.at(-1)?.day !== day) groups.push({ day, items: [] });
+    groups.at(-1).items.push(r);
+  }
+  return groups;
+}
+const dayTitle = (day) => (day === fmtDate(new Date().toISOString()) ? 'Сегодня' : day);
+
 export default function History() {
+  const [tab, setTab] = useState('moves');
+  return (
+    <Page title="История" back="/more">
+      <Segmented value={tab} onChange={setTab} options={[['moves', 'Движение коробок'], ['sessions', 'Сканирования']]} />
+      {tab === 'moves' ? <Movements /> : <Sessions />}
+    </Page>
+  );
+}
+
+function Movements() {
+  const { data, reload } = useApi('/movements?limit=200');
+  useStockEvents(reload);
+  if (!data) return <Skeleton rows={6} />;
+  if (!data.length)
+    return (
+      <Panel>
+        <EmptyState icon={HistoryIcon} title="Движений ещё не было" hint="Они появятся после первого прихода." />
+      </Panel>
+    );
+  return (
+    <>
+      {byDay(data, (m) => m.at).map((g) => (
+        <Section key={g.day} title={dayTitle(g.day)}>
+          <Panel className="px-4">
+            <List>{g.items.map((m, i) => <MovementRow key={m.id} m={m} showSku index={i} />)}</List>
+          </Panel>
+        </Section>
+      ))}
+      {data.length === 200 && <p className="text-[13px] text-muted text-center">Показаны последние 200 движений</p>}
+    </>
+  );
+}
+
+function Sessions() {
   const { data } = useApi('/sessions?limit=100');
 
-  // Группируем по дате начала.
-  const groups = [];
-  for (const s of data || []) {
-    const day = fmtDate(s.started_at);
-    if (groups.at(-1)?.day !== day) groups.push({ day, items: [] });
-    groups.at(-1).items.push(s);
-  }
-  const today = fmtDate(new Date().toISOString());
+  const groups = byDay(data, (x) => x.started_at);
 
   return (
-    <Page title="История" subtitle={data ? `${data.length} сессий` : ' '}>
+    <>
       {!data && <Skeleton rows={6} />}
       {data?.length === 0 && (
         <Panel>
-          <EmptyState icon={HistoryIcon} title="Сессий ещё не было" hint="Начните инвентаризацию или подсчёт на вкладке «Сканер»." action={<ButtonLink to="/">К сканеру</ButtonLink>} />
+          <EmptyState icon={HistoryIcon} title="Сессий ещё не было" hint="Начните инвентаризацию или подсчёт на вкладке «Сканер»." action={<ButtonLink to="/scan">К сканеру</ButtonLink>} />
         </Panel>
       )}
       {groups.map((g) => (
-        <Section key={g.day} title={g.day === today ? 'Сегодня' : g.day}>
+        <Section key={g.day} title={dayTitle(g.day)}>
           <Panel className="px-4">
             <List>
               {g.items.map((s, i) => {
@@ -35,7 +76,7 @@ export default function History() {
                 return (
                   <Link
                     key={s.id}
-                    to={s.status === 'active' ? `/session/${s.id}` : `/session/${s.id}/report`}
+                    to={s.document_id ? `/documents/${s.document_id}` : s.status === 'active' ? `/session/${s.id}` : `/session/${s.id}/report`}
                     className="rise flex items-center gap-3 min-h-16 py-2"
                     style={{ '--i': i }}
                   >
@@ -72,6 +113,6 @@ export default function History() {
           </Panel>
         </Section>
       ))}
-    </Page>
+    </>
   );
 }

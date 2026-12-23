@@ -77,7 +77,7 @@ function DoneRow({ title, doc }) {
   );
 }
 
-const REASONS = { unknown: 'нет в базе', unbound: 'не привязана', shipped: 'числится отгруженной', missing: 'числилась ненайденной' };
+const REASONS = { unknown: 'нет в базе', unbound: 'не привязана', shipped: 'числится отгруженной', missing: 'числилась ненайденной', written_off: 'списана' };
 
 function InventoryReport({ data, onSent }) {
   const [tab, setTab] = useState('sku');
@@ -212,7 +212,7 @@ function InventoryReport({ data, onSent }) {
             )}
           </Panel>
           {extra.some((t) => t.reason === 'unknown') && (
-            <ButtonLink to="/bind" icon={Tag} className="w-full mt-3">
+            <ButtonLink to="/tags" icon={Tag} className="w-full mt-3">
               Привязать неизвестные метки к SKU
             </ButtonLink>
           )}
@@ -238,8 +238,10 @@ function CountReport({ data, onIssued }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { session, total, bySku } = data;
-  const known = bySku.filter((g) => g.code).reduce((a, g) => a + g.qty, 0);
-  const expired = bySku.flatMap((g) => g.boxes).filter((t) => t.fefo === 'expired');
+  const inStock = bySku.filter((g) => g.code).flatMap((g) => g.boxes).filter((t) => t.box_status === 'in_stock');
+  const expired = inStock.filter((t) => t.fefo === 'expired');
+  const ready = inStock.length - expired.length;
+  const gone = bySku.filter((g) => g.code).reduce((a, g) => a + g.qty, 0) - inStock.length;
 
   async function issue() {
     setBusy(true);
@@ -296,27 +298,32 @@ function CountReport({ data, onIssued }) {
       {session.mode === 'count' && (
         <Panel className="p-4 space-y-3">
           {session.erp_doc ? (
-            <DoneRow title="Расход оформлен" doc={session.erp_doc} />
+            <DoneRow title="Отгрузка оформлена" doc={session.erp_doc} />
           ) : (
             <>
               {expired.length > 0 && (
                 <div className="flex gap-2 text-[14px] text-bad bg-bad-wash rounded-2xl p-3">
                   <TriangleAlert size={18} className="shrink-0 mt-0.5" />
                   <span>
-                    Просроченных коробок в паллете: <span className="font-mono">{expired.length}</span>. По FEFO их нельзя отгружать клиенту.
+                    Просроченных коробок в паллете: <span className="font-mono">{expired.length}</span>. Они останутся на складе, их нужно списать.
                   </span>
                 </div>
               )}
-              <p className="text-[14px] text-muted">Если это паллета на отгрузку — оформите расход: коробки спишутся у нас и в ERP.</p>
+              {gone > 0 && (
+                <p className="text-[14px] text-warn">
+                  Не числятся на складе и не войдут в отгрузку: <span className="font-mono">{gone}</span>
+                </p>
+              )}
+              <p className="text-[14px] text-muted">Если это паллета на отгрузку — оформите отгрузку: коробки уйдут с остатка у нас и в ERP.</p>
               <ConfirmButton
                 variant="primary"
                 icon={Truck}
                 className="w-full"
-                disabled={busy || !known}
-                confirmText={`Списать ${known} кор.`}
+                disabled={busy || !ready}
+                confirmText={`Отгрузить ${ready} кор.`}
                 onConfirm={issue}
               >
-                Оформить расход в ERP
+                Оформить отгрузку
               </ConfirmButton>
             </>
           )}

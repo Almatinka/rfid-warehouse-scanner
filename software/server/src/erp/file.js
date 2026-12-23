@@ -25,6 +25,32 @@ export function parseStockCsv(text) {
   });
 }
 
+// Общий разбор CSV с заголовком: [{ колонка: значение }]. Понимает кавычки, «;» и «,».
+export function parseCsv(text) {
+  const src = text.replace(/^\uFEFF/, '');
+  const sep = src.split('\n')[0].includes(';') ? ';' : ',';
+  const rows = [[]];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') cell += src[++i];
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === sep || c === '\n') {
+      rows.at(-1).push(cell.trim());
+      cell = '';
+      if (c === '\n') rows.push([]);
+    } else cell += c;
+  }
+  rows.at(-1).push(cell.trim());
+  const [header, ...body] = rows.filter((r) => r.some(Boolean));
+  if (!header) return [];
+  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.toLowerCase(), r[i] ?? ''])));
+}
+
 export function toCsv(rows, columns) {
   const esc = (v) => (v == null ? '' : /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   return [columns.join(';'), ...rows.map((r) => columns.map((c) => esc(r[c])).join(';'))].join('\n');
@@ -47,6 +73,6 @@ export const fileAdapter = {
     return writeOut(`inventory-${payload.sessionId}`, payload, payload.lines, ['sku', 'expected', 'counted', 'diff']);
   },
   async sendMovement(movement) {
-    return writeOut(`issue-${Date.now()}`, movement, movement.lines, ['sku', 'qty']);
+    return writeOut(`${movement.docType}-${movement.ref}`, movement, movement.lines, ['sku', 'qty']);
   },
 };

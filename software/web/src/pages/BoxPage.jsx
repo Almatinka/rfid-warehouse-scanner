@@ -1,17 +1,21 @@
 // Карточка коробки: SKU, партия, срок годности с FEFO-подсветкой, история сканирований.
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CalendarClock, ChevronRight, ScanLine, TriangleAlert, Truck, Tag } from 'lucide-react';
-import { api, useApi, fmtDate, fmtDateTime, daysLeft } from '../api.js';
-import { Page, Panel, Section, ConfirmButton, ButtonLink, ErrorText, MODES, Epc, List, EmptyState, Skeleton, Pill } from '../components/ui.jsx';
+import { ArrowRightLeft, CalendarClock, ChevronRight, PackageX, ScanLine, TriangleAlert, Truck, Tag } from 'lucide-react';
+import { api, useApi, useStockEvents, fmtDate, fmtDateTime, daysLeft } from '../api.js';
+import { Page, Panel, Section, Button, ConfirmButton, ButtonLink, Field, inputClass, ErrorText, MODES, Epc, List, EmptyState, Skeleton, Pill } from '../components/ui.jsx';
+import { LocationInput, MovementRow } from '../components/stock.jsx';
 
-const STATUS = { in_stock: ['на складе', 'ok'], shipped: ['отгружена', 'neutral'], missing: ['не найдена при инвентаризации', 'bad'] };
+const STATUS = { in_stock: ['на складе', 'ok'], shipped: ['отгружена', 'neutral'], written_off: ['списана', 'neutral'], missing: ['не найдена', 'bad'] };
 
 export default function BoxPage() {
   const { epc } = useParams();
   const { data: box, error, reload } = useApi(`/boxes/${epc}`);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [form, setForm] = useState(null); // 'move' | 'writeoff'
+  const [value, setValue] = useState('');
+  useStockEvents(reload);
 
   if (error)
     return (
@@ -34,13 +38,16 @@ export default function BoxPage() {
     expired: ['bg-bad-wash text-bad', TriangleAlert, `Просрочено ${-d} дн назад`, 'Не отгружать клиенту — списать'],
     soon: ['bg-warn-wash text-warn', CalendarClock, `Истекает через ${d} дн`, 'Отгрузить в первую очередь'],
     ok: ['bg-ok-wash text-ok', CalendarClock, `Годен ещё ${d} дн`, 'Срок в порядке'],
-  }[box.fefo];
+  }[box.status === 'in_stock' && box.fefo]; // о сроке ушедшей коробки предупреждать поздно
   const [statusText, statusTone] = STATUS[box.status] || [box.status, 'neutral'];
 
-  async function issue() {
+  // issue | move | writeoff — каждое действие оформляется отдельным документом
+  async function act(action, body) {
     setBusy(true);
+    setErr('');
     try {
-      await api.post(`/boxes/${box.epc}/issue`);
+      await api.post(`/boxes/${box.epc}/${action}`, body);
+      setForm(null);
       reload();
     } catch (e) {
       setErr(e.message);
@@ -48,6 +55,8 @@ export default function BoxPage() {
       setBusy(false);
     }
   }
+
+  const openForm = (name, initial) => (setForm(form === name ? null : name), setValue(initial));
 
   const rows = [
     ['Товар', box.product_name],
@@ -109,6 +118,46 @@ export default function BoxPage() {
         </Section>
       )}
 
+      {box.status === 'in_stock' && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" icon={ArrowRightLeft} aria-expanded={form === 'move'} onClick={() => openForm('move', '')}>
+              Переместить
+            </Button>
+            <Button variant="secondary" icon={PackageX} aria-expanded={form === 'writeoff'} onClick={() => openForm('writeoff', box.fefo === 'expired' ? 'Истёк срок годности' : '')}>
+              Списать
+            </Button>
+          </div>
+          {form && (
+            <Panel className="p-4 space-y-3 rise">
+              <Field label={form === 'move' ? 'Новое место' : 'Причина списания'}>
+                {form === 'move' ? <LocationInput value={value} onChange={setValue} /> : <input className={inputClass} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Повреждена упаковка" />}
+              </Field>
+              <ConfirmButton
+                className="w-full"
+                disabled={busy || !value.trim()}
+                confirmText={form === 'move' ? 'Да, переместить' : 'Да, списать'}
+                onConfirm={() => act(form, form === 'move' ? { location: value } : { reason: value })}
+              >
+                {form === 'move' ? 'Переместить' : 'Списать коробку'}
+              </ConfirmButton>
+            </Panel>
+          )}
+          {box.fefo !== 'expired' && (
+            <ConfirmButton variant="primary" icon={Truck} className="w-full" disabled={busy} confirmText="Да, отгрузить" onConfirm={() => act('issue')}>
+              Отгрузить эту коробку
+            </ConfirmButton>
+          )}
+        </div>
+      )}
+      <ErrorText>{err}</ErrorText>
+
+      <Section title="Движение">
+        <Panel className="px-4">
+          <List>{box.movements.map((m, i) => <MovementRow key={m.id} m={m} index={i} />)}</List>
+        </Panel>
+      </Section>
+
       <Section title="История сканирований">
         <Panel className="px-4">
           {box.history.length === 0 ? (
@@ -135,12 +184,6 @@ export default function BoxPage() {
         </Panel>
       </Section>
 
-      {box.status === 'in_stock' && (
-        <ConfirmButton variant="secondary" icon={Truck} className="w-full" disabled={busy} confirmText="Списать и отправить в ERP" onConfirm={issue}>
-          Расход (отгрузка)
-        </ConfirmButton>
-      )}
-      <ErrorText>{err}</ErrorText>
     </Page>
   );
 }

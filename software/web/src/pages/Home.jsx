@@ -49,7 +49,7 @@ export default function Home() {
       <DeviceStrip devices={devices} device={device} deviceId={deviceId} onChange={(id) => (setDeviceId(id), saveDevice(id))} />
 
       {active?.length > 0 && (
-        <Link to={`/session/${active[0].id}`} className="rise flex items-center gap-3 rounded-[20px] bg-accent-wash p-4 active:scale-[0.99] transition">
+        <Link to={active[0].document_id ? `/documents/${active[0].document_id}` : `/session/${active[0].id}`} className="rise flex items-center gap-3 rounded-[20px] bg-accent-wash p-4 active:scale-[0.99] transition">
           <LiveDot tone="accent" />
           <div className="flex-1 min-w-0">
             <div className="font-medium text-accent">
@@ -111,7 +111,7 @@ function DeviceStrip({ devices, device, deviceId, onChange }) {
         <EmptyState
           icon={Cpu}
           title="Сканер не подключён"
-          hint="Запустите симулятор (npm run sim) или мост для Uno — устройство появится здесь автоматически."
+          hint="Включите сканер и проверьте, что он в той же сети Wi-Fi. Без него можно запустить симулятор: npm run sim."
         />
       </Panel>
     );
@@ -192,7 +192,7 @@ function RecentSessions() {
             return (
               <Link
                 key={s.id}
-                to={s.status === 'active' ? `/session/${s.id}` : `/session/${s.id}/report`}
+                to={s.document_id ? `/documents/${s.document_id}` : s.status === 'active' ? `/session/${s.id}` : `/session/${s.id}/report`}
                 className="rise flex items-center gap-3 min-h-14 py-2"
                 style={{ '--i': i }}
               >

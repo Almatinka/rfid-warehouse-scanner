@@ -4,22 +4,18 @@ import { hub } from './hub.js';
 import { erp } from './erp/index.js';
 import { sendWebhook } from './erp/webhook.js';
 import { config } from './config.js';
+import { fefoStatus } from './stock.js';
+import { pickTargets, scanIntoDocument } from './documents.js';
 
-export const MODES = ['inventory', 'count', 'find', 'bind'];
-
-// FEFO: first expired, first out. Раньше истекает — раньше отгружаем.
-export function fefoStatus(expiresAt) {
-  if (!expiresAt) return 'unknown';
-  const days = Math.floor((new Date(expiresAt) - Date.now()) / 86400000);
-  if (days < 0) return 'expired';
-  if (days <= 30) return 'soon';
-  return 'ok';
-}
+// receive и pick — сканирование в складской документ (приход и сбор).
+export const MODES = ['inventory', 'count', 'find', 'bind', 'receive', 'pick'];
+// Прошивка знает четыре режима. Для документов включаем самый близкий, перезаливать сканер не нужно.
+const DEVICE_MODE = { receive: 'bind', pick: 'count' };
 
 export function getSession(id) {
   return db
     .prepare(
-      `SELECT s.id, s.mode, s.device_id, s.status, s.target_sku_id, s.started_at, s.finished_at, s.erp_doc, k.code AS target_sku_code, k.name AS target_sku_name
+      `SELECT s.id, s.mode, s.device_id, s.status, s.target_sku_id, s.started_at, s.finished_at, s.erp_doc, s.document_id, k.code AS target_sku_code, k.name AS target_sku_name
        FROM sessions s LEFT JOIN skus k ON k.id = s.target_sku_id WHERE s.id = ?`
     )
     .get(id);
@@ -48,7 +44,7 @@ async function loadExpected() {
   }
 }
 
-export async function startSession({ mode, deviceId, targetSkuId }) {
+export async function startSession({ mode, deviceId, targetSkuId, documentId }) {
   if (!MODES.includes(mode)) throw new Error('Неизвестный режим: ' + mode);
   if (mode === 'find' && !targetSkuId) throw new Error('Для поиска выберите SKU');
 
@@ -59,16 +55,18 @@ export async function startSession({ mode, deviceId, targetSkuId }) {
   const expected = mode === 'inventory' ? await loadExpected() : [];
 
   const id = db
-    .prepare('INSERT INTO sessions (mode, device_id, target_sku_id) VALUES (?, ?, ?)')
-    .run(mode, deviceId, targetSkuId || null).lastInsertRowid;
+    .prepare('INSERT INTO sessions (mode, device_id, target_sku_id, document_id) VALUES (?, ?, ?, ?)')
+    .run(mode, deviceId, targetSkuId || null, documentId || null).lastInsertRowid;
 
   const ins = db.prepare('INSERT INTO session_expected (session_id, sku_code, qty) VALUES (?, ?, ?)');
   db.transaction(() => expected.forEach((e) => ins.run(id, e.sku, e.qty)))();
 
   // Устройству сообщаем режим. Для поиска — ещё и список искомых EPC
   // (прошивка может пищать сама, если связь с сервером пропала).
-  const cmd = { cmd: 'start', mode, session: Number(id) };
+  const cmd = { cmd: 'start', mode: DEVICE_MODE[mode] || mode, session: Number(id) };
   if (mode === 'find') cmd.targets = targetEpcs(targetSkuId);
+  // Симулятору подсказываем, что «привезти» или «собрать». Настоящий сканер эти поля пропускает.
+  if (documentId) Object.assign(cmd, { doc: mode, targets: pickTargets(documentId).slice(0, 60) });
   hub.sendCmd(deviceId, cmd);
 
   const session = getSession(id);
@@ -117,6 +115,7 @@ export function ingestTags(deviceId, tags) {
   })();
 
   if (session.mode === 'find') handleFind(session, tags);
+  if (session.document_id) scanIntoDocument(session.document_id, tags.map((t) => String(t.epc).toUpperCase()));
 
   // Пакеты приходят 5–10 раз в секунду; пересчитываем статистику не чаще раза в 300 мс.
   if (!emitTimers.has(session.id)) {
@@ -335,29 +334,4 @@ export function inventoryPayload(report) {
     missingEpcs: report.missing.map((t) => t.epc),
     unknownEpcs: report.extra.map((t) => t.epc),
   };
-}
-
-// Расход (отгрузка): помечаем коробки отгруженными и отправляем движение в ERP.
-export async function issueBoxes(epcs, ref) {
-  const boxes = db
-    .prepare(
-      `SELECT b.epc, k.code AS sku FROM boxes b JOIN skus k ON k.id = b.sku_id
-       WHERE b.status = 'in_stock' AND b.epc IN (${epcs.map(() => '?').join(',') || "''"})`
-    )
-    .all(...epcs);
-  if (!boxes.length) throw new Error('Нет коробок на остатке для расхода');
-
-  const lines = {};
-  for (const b of boxes) {
-    lines[b.sku] = lines[b.sku] || { sku: b.sku, qty: 0, epcs: [] };
-    lines[b.sku].qty++;
-    lines[b.sku].epcs.push(b.epc);
-  }
-  const movement = { docType: 'issue', ref, warehouse: config.warehouse, date: new Date().toISOString(), lines: Object.values(lines) };
-  const result = await erp.sendMovement(movement);
-
-  // Отмечаем у себя только после того, как ERP приняла документ.
-  const upd = db.prepare("UPDATE boxes SET status = 'shipped' WHERE epc = ?");
-  db.transaction(() => boxes.forEach((b) => upd.run(b.epc)))();
-  return { movement, result };
 }

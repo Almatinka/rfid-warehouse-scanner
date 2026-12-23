@@ -5,7 +5,7 @@
 //   GET  /                              — HTML-страница «как в ERP»: остатки, документы, события
 //   GET  /api/stock                     — ожидаемые остатки по SKU (в коробках)
 //   POST /api/inventory                 — принять результат инвентаризации (остатки = факт)
-//   POST /api/movements                 — принять движение (расход уменьшает остаток)
+//   POST /api/movements                 — принять движение (приход прибавляет, расход и списание уменьшают)
 //   POST /api/webhooks/session-finished — вебхук от нашего сервера
 //   GET  /api/documents                 — все принятые документы
 //   POST /api/reset                     — вернуть демо-остатки
@@ -19,7 +19,7 @@ const PORT = Number(process.env.MOCK_ERP_PORT || 4100);
 const dbFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'db.json');
 
 function freshDb() {
-  return { stock: buildErpStock(), documents: [], events: [], counters: { INV: 0, RO: 0 } };
+  return { stock: buildErpStock(), documents: [], events: [], counters: { INV: 0, RO: 0, PO: 0, SP: 0 } };
 }
 
 function load() {
@@ -85,21 +85,40 @@ app.post('/api/inventory', (req, res) => {
   res.status(201).json({ docNumber: doc.number, posted: true, changes });
 });
 
+const MOVEMENTS = {
+  receipt: { prefix: 'PO', title: 'Приходный ордер', sign: 1 },
+  issue: { prefix: 'RO', title: 'Расходный ордер', sign: -1 },
+  writeoff: { prefix: 'SP', title: 'Списание', sign: -1 },
+};
+
 app.post('/api/movements', (req, res) => {
-  const { lines, ref } = req.body || {};
+  const { lines, ref, key, docType = 'issue', partner } = req.body || {};
+  const kind = MOVEMENTS[docType];
+  if (!kind) return res.status(400).json({ error: `Неизвестный вид движения ${docType}` });
   if (!Array.isArray(lines)) return res.status(400).json({ error: 'Нет строк lines' });
+  // Тот же ключ — тот же документ: ответ мог потеряться по дороге, второй раз остаток не трогаем.
+  const known = key && db.documents.find((d) => d.key === key);
+  if (known) {
+    if (JSON.stringify(known.body.lines) !== JSON.stringify(lines))
+      return res.status(409).json({ error: `Документ ${known.number} уже проведён с другим составом` });
+    return res.json({ docNumber: known.number, posted: true, changes: known.changes, repeated: true });
+  }
+  // Сначала проверяем все строки, потом меняем остатки: документ проводится целиком или никак.
+  const missing = lines.find((l) => !db.stock.some((s) => s.sku === l.sku));
+  if (missing && docType !== 'receipt') return res.status(422).json({ error: `Номенклатура ${missing.sku} не найдена в ERP` });
   const changes = [];
   for (const l of lines) {
-    const item = db.stock.find((s) => s.sku === l.sku);
-    if (!item) return res.status(422).json({ error: `Номенклатура ${l.sku} не найдена в ERP` });
-    changes.push({ sku: l.sku, from: item.qty, to: item.qty - l.qty });
-    item.qty -= l.qty;
+    let item = db.stock.find((s) => s.sku === l.sku);
+    if (!item) db.stock.push((item = { sku: l.sku, name: l.name || l.sku, qty: 0, unit: 'кор' }));
+    changes.push({ sku: l.sku, from: item.qty, to: item.qty + kind.sign * l.qty });
+    item.qty += kind.sign * l.qty;
   }
   const doc = {
-    number: nextNumber('RO'),
-    type: 'Расходный ордер',
+    key,
+    number: nextNumber(kind.prefix),
+    type: kind.title,
     receivedAt: new Date().toISOString(),
-    source: ref,
+    source: [ref, partner].filter(Boolean).join(' · '),
     summary: lines.map((l) => `${l.sku} × ${l.qty}`).join(', '),
     changes,
     body: req.body,
