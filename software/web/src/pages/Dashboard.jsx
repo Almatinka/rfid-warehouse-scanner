@@ -27,7 +27,7 @@ export default function Dashboard() {
   ].filter(Boolean);
 
   return (
-    <Page title="Склад" subtitle="Остатки и движение товара" wide action={data.synthetic && <Pill>демо-данные</Pill>}>
+    <Page title="Склад" subtitle="Остатки и движение товара" wide action={data.live ? <Pill tone="ok">живой показ</Pill> : data.synthetic && <Pill>демо-данные</Pill>}>
       <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
         <Panel className="p-5 flex flex-col">
           <div className="text-[13px] text-muted">Сейчас на складе</div>

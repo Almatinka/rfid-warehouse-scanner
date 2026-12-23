@@ -49,7 +49,8 @@ BUZZER_D, BUZZER_H = 12.0, 9.5
 # Движковый выключатель питания (SS12D00 и похожие): корпус и ход рычажка (ЗАМЕР)
 SWITCH_BODY = (8.6, 3.6, 3.6)                    # длина (по Y) × высота (по Z) × глубина корпуса
 SWITCH_TRAVEL = 4.5                              # окно под рычажок по Y: рычажок 1.5 + ход 2 + зазор
-PIN_D = 1.75                                     # ось курка — кусок филамента
+PIN_D = 2.0                                      # ось курка — тонкая трубка наружным диаметром 2,0 мм (латунь/сталь), длина ~34 мм
+PLUNGER_D = 3.6                                  # толкатель кнопки 12×12 (макет; ЗАМЕРИТЬ штангенциркулем)
 
 # ---------- Корпус ----------
 TOL = 0.3
@@ -104,7 +105,13 @@ BUMP_W, BUMP_LEN = 6.0, 3.5                   # зуб: ширина и длин
 # Курок-рычаг: ось сверху, толкатель на уровне кнопки, «козырёк» над осью — упор в покое
 PIVOT_DZ = 11.0               # ось выше центра кнопки
 TRIG_W = 10.6                 # ширина рычага (по Y)
-TRIG_GAP = 0.1                # зазор толкатель → кнопка в покое
+TRIG_GAP = 0.1                # зазор дно гнезда → торец толкателя кнопки в покое
+CUP_CLR = 0.35                # радиальный зазор гнезда у дна (рычаг качается по дуге, запас на сдвиг)
+CUP_CLR_MOUTH = 0.6           # у устья зазор больше: гнездо — конус, чтобы толкатель не заклинивало при наклоне
+LUG_Y1 = 12.4                 # до куда тянутся ушки по Y (с каждой стороны)
+LUG_D = 5.6                   # «ушки» вокруг оси курка: у рукоятки скруглённые углы, голая стенка тонкая
+CUP_WALL = 1.0                # стенка гнезда у устья
+CUP_DEPTH = 2.2               # на сколько гнездо надевается на толкатель (толкатель выступает 3,7 мм)
 
 
 # ===================== помощники =====================
@@ -435,12 +442,19 @@ def make_handle():
         outer -= to_world(cyl_y(26, 50, (GRIP_TOP[0] / 2 + 11.2, -25, z)))
 
     cav_cs = rrect(CAV[0], CAV[1], 4)
-    h = outer - to_world(cav_cs.extrude(GRIP_LEN + 20).translate([0, 0, -GRIP_LEN - 1]))
+    cav = to_world(cav_cs.extrude(GRIP_LEN + 20).translate([0, 0, -GRIP_LEN - 1]))
+    h = outer - cav
+
+    # ---- ушки под ось курка по бокам окна: у скруглённых углов стенка тонкая, отверстие выходило бы наружу ----
+    ly0, ly1 = TRIG_W / 2 + TOL, LUG_Y1
+    for s_ in (1, -1):
+        lug = cyl_y(LUG_D, ly1 - ly0, (PIVOT_X, ly0 if s_ > 0 else -ly1, PIVOT_Z))
+        h += to_world(lug) - cav
 
     # ---- курок: окно в передней стенке и отверстие под ось (кусок филамента) поперёк рукоятки ----
     win_bot, win_top = SW_Z - 13, PIVOT_Z + 3.2
     h -= to_world(box(12, TRIG_W + 2 * TOL, win_top - win_bot, (X_IN - 1.1, -(TRIG_W + 2 * TOL) / 2, win_bot)))
-    h -= to_world(cyl_y(PIN_D + 0.15, 60, (PIVOT_X, -30, PIVOT_Z)))     # на плотной посадке
+    h -= to_world(cyl_y(PIN_D + 0.2, 60, (PIVOT_X, -30, PIVOT_Z)))      # трубка входит с лёгким усилием, фиксируется каплей клея
 
     # ---- держатель кнопки 6×6: вставляется сверху, толкатель смотрит на курок ----
     # Пазы под ножки 3 мм и открыты сверху: кнопка с уже припаянными проводами проходит вниз
@@ -482,8 +496,22 @@ def make_trigger():
     arm -= cyl_y(60, w + 2, (arm_x1 + 29.2, -w / 2 - 1, SW_Z - 4))
     hood_x0 = x_out(PIVOT_Z + 4) + 0.15
     hood = box(arm_x1 - hood_x0, w, 6.0, (hood_x0, -w / 2, PIVOT_Z))
-    nub = cyl_x(3.2, arm_x0 - PLUNGER_X - TRIG_GAP + 0.2, (PLUNGER_X + TRIG_GAP, 0, SW_Z))
-    return boss + arm + hood + nub
+    return boss + arm + hood + make_cone()
+
+
+def make_cone():
+    """Конус-захват: узким концом надевается на толкатель кнопки (гнездо), широким растёт из рычага.
+    Дно гнезда стоит на TRIG_GAP от торца толкателя, толкатель направляется стенками гнезда."""
+    x_floor = PLUNGER_X + TRIG_GAP
+    x_mouth = x_floor - CUP_DEPTH
+    x_join = X_IN + 0.3 + 0.2                   # заходит в рычаг, чтобы тело было цельным
+    bore_floor = PLUNGER_D + 2 * CUP_CLR
+    bore_mouth = PLUNGER_D + 2 * CUP_CLR_MOUTH
+    d_mouth = bore_mouth + 2 * CUP_WALL
+    d_join = TRIG_W - 0.6                       # с запасом до окна в стенке (TRIG_W + 2·TOL)
+    cone = Manifold.cylinder(x_join - x_mouth, d_mouth / 2, d_join / 2).rotate([0, 90, 0]).translate([x_mouth, 0, SW_Z])
+    bore = Manifold.cylinder(CUP_DEPTH + 0.02, bore_mouth / 2 + 0.005, bore_floor / 2).rotate([0, 90, 0]).translate([x_mouth - 0.01, 0, SW_Z])
+    return cone - bore
 
 
 def make_cap():
@@ -508,9 +536,13 @@ def to_trimesh(m: Manifold) -> trimesh.Trimesh:
     mesh = m.to_mesh()
     tm = trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3],
                          faces=np.asarray(mesh.tri_verts), process=False)
-    tm.update_faces(tm.nondegenerate_faces())      # убрать треугольники нулевой площади после булевых операций
-    tm.remove_unreferenced_vertices()
-    return tm
+    tm.merge_vertices()
+    # Убрать треугольники нулевой площади после булевых операций (слайсеры принимают их за «летающие» куски).
+    # Но только если сетка остаётся замкнутой: иногда такой треугольник нужен как перемычка (заглушка).
+    clean = tm.copy()
+    clean.update_faces(clean.nondegenerate_faces())
+    clean.remove_unreferenced_vertices()
+    return clean if clean.is_watertight or not tm.is_watertight else tm
 
 
 def component_models():
@@ -535,7 +567,7 @@ def component_models():
         add(f"led{dy}", lid_to_world(cyl(LED_D, 8.6, (lx(16), dy, -6.2))), c, "lid")
     add("buzzer", lid_to_world(cyl(BUZZER_D, BUZZER_H, (lx(36), BUZZER_Y, -BUZZER_H))), "#30363d", "lid")
     add("button", to_world(box(SW_BODY, SW, SW, (X_FACE, -SW / 2, SW_Z - SW / 2))
-                           + cyl_x(3.6, SW_DEPTH - SW_BODY, (X_FACE + SW_BODY, 0, SW_Z))), "#e3b341", "handle")
+                           + cyl_x(PLUNGER_D, SW_DEPTH - SW_BODY, (X_FACE + SW_BODY, 0, SW_Z))), "#e3b341", "handle")
     add("holder18650", to_world(box(HOLDER_H, HOLDER_W, HOLDER_L,
                                     (-HOLDER_H / 2, -HOLDER_W / 2, -GRIP_LEN + CAP_PLUG + 1.0))), "#cf222e", "handle")
     sb_l, sb_h, sb_d = SWITCH_BODY

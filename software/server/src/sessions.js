@@ -61,17 +61,34 @@ export async function startSession({ mode, deviceId, targetSkuId, documentId }) 
   const ins = db.prepare('INSERT INTO session_expected (session_id, sku_code, qty) VALUES (?, ?, ?)');
   db.transaction(() => expected.forEach((e) => ins.run(id, e.sku, e.qty)))();
 
-  // Устройству сообщаем режим. Для поиска — ещё и список искомых EPC
-  // (прошивка может пищать сама, если связь с сервером пропала).
-  const cmd = { cmd: 'start', mode: DEVICE_MODE[mode] || mode, session: Number(id) };
-  if (mode === 'find') cmd.targets = targetEpcs(targetSkuId);
-  // Симулятору подсказываем, что «привезти» или «собрать». Настоящий сканер эти поля пропускает.
-  if (documentId) Object.assign(cmd, { doc: mode, targets: pickTargets(documentId).slice(0, 60) });
-  hub.sendCmd(deviceId, cmd);
+  sendStart(deviceId, { id, mode, targetSkuId, documentId });
 
   const session = getSession(id);
   hub.emit('session:changed', session);
   return session;
+}
+
+const lastStart = new Map(); // deviceId -> когда отправили start
+
+// Устройству сообщаем режим. Для поиска — ещё и список искомых EPC
+// (прошивка может пищать сама, если связь с сервером пропала).
+function sendStart(deviceId, { id, mode, targetSkuId, documentId }) {
+  const cmd = { cmd: 'start', mode: DEVICE_MODE[mode] || mode, session: Number(id) };
+  if (mode === 'find') cmd.targets = targetEpcs(targetSkuId);
+  // Симулятору подсказываем, что «привезти» или «собрать». Настоящий сканер эти поля пропускает.
+  if (documentId) Object.assign(cmd, { doc: mode, targets: pickTargets(documentId).slice(0, 60) });
+  lastStart.set(deviceId, Date.now());
+  hub.sendCmd(deviceId, cmd);
+}
+
+// Режим сканер хранит только в памяти: после перезагрузки он снова idle, а сессия на сервере ещё открыта.
+// Пауза нужна, чтобы не повторить start, пока сканер отвечает на stop от прошлой сессии.
+// Если start потерялся, повторим на следующем статусе (сканер шлёт его каждые 10 секунд).
+export function resumeSession(deviceId, status) {
+  if (!status.online || status.mode !== 'idle') return;
+  if (Date.now() - (lastStart.get(deviceId) ?? 0) < 2000) return;
+  const s = activeSessionFor(deviceId);
+  if (s) sendStart(deviceId, { id: s.id, mode: s.mode, targetSkuId: s.target_sku_id, documentId: s.document_id });
 }
 
 export async function finishSession(id) {

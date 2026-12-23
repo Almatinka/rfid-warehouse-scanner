@@ -51,8 +51,10 @@ export function dashboard() {
     )
     .all();
 
+  const dataset = db.prepare("SELECT value FROM settings WHERE key = 'dataset'").get()?.value;
   return {
-    synthetic: db.prepare("SELECT value FROM settings WHERE key = 'dataset'").get()?.value === 'synthetic',
+    synthetic: dataset === 'synthetic',
+    live: dataset === 'live',
     boxes: boxes.length,
     skus: db.prepare("SELECT COUNT(DISTINCT sku_id) AS n FROM boxes WHERE status = 'in_stock'").get().n,
     soon: fefo.filter((f) => f === 'soon').length,

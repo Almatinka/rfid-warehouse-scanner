@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IoT-Based RFID Smart Warehouse</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas aria-label="3D model of the scanner and the warehouse. Drag to rotate."></canvas>
+<div class="tagline"></div>
+
+<section class="slide" data-name="Title" data-notes="Good afternoon. Our project is an IoT-based RFID smart warehouse inventory management system. We built a prototype of a handheld RFID scanner on ESP32 that sends every scanned box over Wi-Fi to a server, and a web application that shows the stock in real time. Everything you see in 3D is our real enclosure model.">
+  <div class="copy">
+    <h1>IoT-Based RFID Smart Warehouse Inventory Management System</h1>
+    <p>A working prototype: a handheld scanner and a web app that count boxes by radio.</p>
+  </div>
+  <div class="team">
+    <div><span>Made by</span>Zholdas A.<br>Khamit K.</div>
+    <div><span>&nbsp;</span>Zholdasbayeva Z.<br>Khamit M.</div>
+    <div><span>Checked by</span>Mukhamedkali A.</div>
+  </div>
+</section>
+
+<section class="slide top" data-name="Problem" data-notes="This is our demo warehouse: 24 products, 250 boxes, 12 storage places. The accounting system stores numbers. It does not see that a box was lost or moved. Press On the shelf and look closely: three boxes disappear, and it is almost impossible to notice. We will count this warehouse at the end.">
+  <div class="copy">
+    <h2>The records say 250 boxes. The shelf may disagree.</h2>
+    <p>An accounting system stores numbers. It cannot see a box that was lost, moved or never arrived.</p>
+    <div class="seg" data-ctl="reality"><button aria-pressed="true">In the records</button><button aria-pressed="false">On the shelf</button></div>
+  </div>
+  <p class="foot" id="spot"></p>
+</section>
+
+<section class="slide" data-name="RFID" data-notes="RFID means Radio-Frequency Identification. The reader antenna creates a 13.56 megahertz field. A passive tag has no battery: it takes energy from this field and answers with its unique ID. Move the slider: with our RC522 the tag answers at about two to four centimetres.">
+  <div class="copy">
+    <h2>The tag has no battery. The reader wakes it up.</h2>
+    <p>The antenna creates a <b>13.56 MHz</b> field. A tag inside the field takes its energy and sends back a unique ID. One tag means one box.</p>
+    <label class="range"><span>Distance to the tag <output id="gapv"></output></span><input id="gap" type="range" min="2" max="10" step="0.1" value="9"></label>
+    <div class="answer" id="answer" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="slide" data-name="Inside" data-notes="Here is the scanner taken apart. Move the slider to assemble it, or press a part to find it. The ESP32 is the controller with Wi-Fi. RC522 is the reader. The 18650 battery is in the grip. TP4056 charges it through Type-C and MT3608 raises 3.7 volts to 5 volts.">
+  <div class="copy">
+    <h2>What is inside the scanner</h2>
+    <div class="parts" data-ctl="parts">
+      <button data-p="esp32"><b>ESP32 DevKit</b>controller with Wi-Fi</button>
+      <button data-p="rc522"><b>RC522</b>13.56 MHz reader, SPI, 3.3 V</button>
+      <button data-p="battery"><b>18650 battery</b>3.7 V, sits in the grip</button>
+      <button data-p="tp4056"><b>TP4056</b>Type-C charging and protection</button>
+      <button data-p="mt3608"><b>MT3608</b>raises 3.7 V to 5 V</button>
+      <button data-p="button,trigger"><b>Trigger</b>lever on a 12×12 mm button</button>
+      <button data-p="leds"><b>Three LEDs</b>red, green, yellow</button>
+      <button data-p="buzzer"><b>Buzzer</b>confirms every read</button>
+    </div>
+    <label class="range" style="margin-top:1.8rem"><span>Apart <output>Together</output></span><input id="explode" type="range" min="0" max="100" value="0" aria-label="Assemble the scanner"></label>
+  </div>
+</section>
+
+<section class="slide" data-name="Wiring" data-notes="Now we look through the case. Power goes from the battery to the charger, then to the boost converter, then to the ESP32. The ESP32 gives 3.3 volts to the reader. Important: 5 volts would damage the RC522. Switch to signals: the reader uses SPI, the trigger, LEDs and buzzer use separate pins.">
+  <div class="copy">
+    <h2>How the modules are connected</h2>
+    <div class="seg" data-ctl="wires"><button aria-pressed="true">Power</button><button aria-pressed="false">Signals</button></div>
+    <table id="wt"></table>
+    <p class="note">All grounds are common. The 3D wires show the connections, not the exact cable route.</p>
+  </div>
+</section>
+
+<section class="slide" data-name="Real device" data-notes="This is the prototype we assembled. We designed the enclosure ourselves and printed it: body, lid, grip, trigger and cap. The parts snap together without screws. All the parts of one scanner cost about 9 200 tenge.">
+  <div class="copy" style="width:36rem">
+    <h2>We built a working prototype</h2>
+    <p>Five printed parts snap together without screws. The grip is tilted 15° and holds the battery.</p>
+    <p><b>About 9 200 ₸</b> for all parts of one scanner.</p>
+  </div>
+  <div class="photos"><div><img src="{{img:photo-b}}" alt="The assembled scanner, reader on the front"></div><div><img src="{{img:photo-a}}" alt="The scanner from above, three LEDs on the lid"></div></div>
+</section>
+
+<section class="slide" data-name="Signals" data-notes="The scanner has no display, so it talks with light and sound. Press a state: you will see the LEDs on the model and hear the same notes that are written in our firmware. After ten minutes without work the scanner goes to sleep, and the trigger wakes it up.">
+  <div class="copy">
+    <h2>No screen, so it speaks with light and sound</h2>
+    <div class="states" data-ctl="states"></div>
+    <p class="note">Press a state. The notes are the ones in our firmware.</p>
+  </div>
+</section>
+
+<section class="slide" data-name="Data path" data-notes="This is the full path of one scan. Hold the trigger button or the space bar. While the trigger is held, the ESP32 collects the tags and every 200 milliseconds sends them as a JSON message over MQTT. The server saves the read and pushes it to the web page. The page does not reload.">
+  <div class="copy">
+    <h2>From the trigger to the screen</h2>
+    <div class="row"><button class="go" id="hold">Hold the trigger</button><span class="big" id="n8">0</span><span class="lbl">boxes on<br>the screen</span></div>
+    <pre class="msg code" id="msg"></pre>
+  </div>
+  <div class="chain" id="chain">
+    <div><b>Tag</b>answers with its ID</div>
+    <div><b>ESP32</b>sends a message every 200&nbsp;ms</div>
+    <div><b>Server</b>MQTT broker, Node.js, SQLite</div>
+    <div><b>Web app</b>updates without reloading</div>
+    <div><b>ERP</b>gets the final document</div>
+    <span class="packet"></span><span class="packet"></span><span class="packet"></span>
+  </div>
+</section>
+
+<section class="slide" data-name="Code" data-notes="This function sends the tags from the scanner. First it stops if there is nothing to send. The code on the slide is slightly shortened. Then it builds a JSON document and adds every tag. Finally it publishes the message to the MQTT topic of this scanner. The code is written on the Arduino framework.">
+  <div class="copy" style="width:60rem">
+    <h2>The function that sends the tags</h2>
+    <pre class="src code" id="src"></pre>
+    <div class="seg" data-ctl="code"><button aria-pressed="true">Nothing to send</button><button aria-pressed="false">Collect tags</button><button aria-pressed="false">Publish</button></div>
+  </div>
+</section>
+
+<section class="slide" data-name="Web app" data-notes="The phone is the screen of the scanner. These are real pages of our web application. Stock shows the current balance and what needs attention. In a receipt we scan new boxes. In a shipment the system tells which boxes to take first. The interface is in Russian because it is made for local warehouse workers.">
+  <div class="copy">
+    <h2>The phone is the scanner’s screen</h2>
+    <div class="parts" data-ctl="app">
+      <button data-s="stock"><b>Stock</b>balance, two weeks of movement, warnings</button>
+      <button data-s="scan"><b>Scanner</b>choose a mode, the device switches</button>
+      <button data-s="receipt"><b>Receipt</b>scan arriving boxes into a document</button>
+      <button data-s="shipment"><b>Shipment</b>which boxes to take and from where</button>
+      <button data-s="expiry"><b>Expiry dates</b>the earliest date goes out first</button>
+    </div>
+    <p class="note">React in the browser, Node.js on the server, SQLite for data. Demo warehouse data.</p>
+  </div>
+</section>
+
+<section class="slide top" data-name="One box" data-notes="Let us follow one box. It arrives and we receive it. We move it to another place. We ship it. Every step is a line in the journal, so the stock is always the sum of the lines. Now an expired box: the system does not let us ship it, only write it off.">
+  <div class="copy" style="width:62rem">
+    <h2>Every box leaves a trail</h2>
+    <div class="seg" data-ctl="yard"><button aria-pressed="false">Receive</button><button aria-pressed="false">Move</button><button aria-pressed="false">Ship</button><button aria-pressed="false">Ship an expired box</button></div>
+    <p id="yardp" style="max-width:52rem;min-height:5rem"></p>
+  </div>
+  <ul class="ledger" id="ledger"></ul>
+</section>
+
+<section class="slide" data-name="Final version" data-notes="It is important: what we hold today is a prototype. It proves the whole chain, from the trigger to the web page, but RC522 reads one tag from two to four centimetres. For a real warehouse we replace the reader, the antenna and the tags with UHF. The trigger, the ESP32, the server and the web app stay. The final version also needs a stronger battery and a new driver in the firmware. It is not built yet, the model on the slide is a concept.">
+  <div class="copy" style="width:56rem">
+    <h2>Today it is a prototype. The final scanner is UHF.</h2>
+    <div class="seg" data-ctl="version"><button aria-pressed="true">Prototype, RC522</button><button aria-pressed="false">Final version, UHF</button></div>
+    <table id="vs" class="a">
+      <tr><td></td><td>Prototype</td><td>Final version</td></tr>
+      <tr><td>Reader</td><td>RC522</td><td>UHF module, Impinj E710 class</td></tr>
+      <tr><td>Frequency</td><td>13.56 MHz</td><td>860–960 MHz band</td></tr>
+      <tr><td>Distance</td><td>2–4 cm</td><td>up to 20 m in open space</td></tr>
+      <tr><td>Tags at once</td><td>one</td><td>many</td></tr>
+      <tr><td>Finding one box</td><td>not possible</td><td>by signal strength</td></tr>
+      <tr><td>Stays the same</td><td colspan="2">trigger, ESP32, Wi-Fi, server, web app</td></tr>
+    </table>
+    <p class="note">The UHF model is a concept. We have not built it yet.</p>
+  </div>
+</section>
+
+<section class="slide top" data-name="Range" data-notes="This is how the final version would work. Start with the prototype: four centimetres, no box on the rack answers from here. Now five metres, ten, twenty. With UHF many tags answer in one pull of the trigger, and we do not need to see them. Twenty metres is what manufacturers give for handheld readers of this class with a linear antenna in good conditions. Metal cans and liquids shorten the distance, so we must measure it on our own boxes.">
+  <div class="copy" style="width:62rem">
+    <h2>How the final version would work</h2>
+    <div class="seg" data-ctl="reach"><button aria-pressed="true">RC522, 4 cm</button><button aria-pressed="false">UHF, 5 m</button><button aria-pressed="false">UHF, 10 m</button><button aria-pressed="false">UHF, 20 m</button></div>
+    <p id="reachp" style="max-width:52rem;min-height:5rem"></p>
+  </div>
+  <div class="tally one"><div><span class="big f" id="cr">0</span>of 250 boxes answer</div></div>
+  <p class="foot">Ideal model, not a measurement. Makers give 20 m for this class of reader with a linear antenna; metal cans and liquids shorten it. The scanner is drawn larger than life.</p>
+</section>
+
+<section class="slide top" data-name="Count" data-notes="Now we count the whole warehouse. Green boxes answered. Red ones did not answer. The box may be gone, or its tag may be hidden, for example behind metal, so a person checks these five places. Yellow boxes have unknown tags. This is a simulation of the final version with a UHF reader. Our prototype with RC522 reads one tag at a time from two to four centimetres. The server gets the same kind of message from both readers.">
+  <div class="copy" style="width:58rem">
+    <h2>Now count the same 250 boxes</h2>
+    <div class="row"><button class="go" id="run">Count again</button></div>
+  </div>
+  <div class="tally"><div><span class="big f" id="cf">0</span>found</div><div><span class="big m" id="cm">0</span>missing</div><div><span class="big u" id="cu">0</span>unknown</div></div>
+  <p class="foot">One run of our simulator with a UHF reader, as in the final version. The RC522 in the prototype reads one tag at a time, 2–4 cm away. Box positions are illustrative.</p>
+</section>
+
+<section class="slide" data-name="Status" data-notes="What is ready: the whole chain works on the real device from the battery, without a cable. Server tests pass. What is next: a UHF reader instead of RC522, battery level on the site, and a real measurement of working time. We did not measure working time yet, so we do not give a number.">
+  <div class="copy" style="width:68rem">
+    <h2>What works today, and what comes next</h2>
+    <div class="two">
+      <div><h3>The prototype works today</h3><ul>
+        <li><b>Full chain without a cable</b>trigger, tag, Wi-Fi, server, web page</li>
+        <li><b>Four warehouse documents</b>receipt, shipment, write-off, move</li>
+        <li><b>Expired boxes cannot be shipped</b>checked by automatic tests</li>
+        <li><b>Sleep after 10 minutes</b>the trigger wakes it up</li></ul></div>
+      <div><h3>To the final version</h3><ul>
+        <li><b>UHF reader, antenna and tags</b>then measure the distance on real boxes</li>
+        <li><b>Battery level in the app</b>needs two resistors</li>
+        <li><b>Working time</b>not measured yet</li>
+        <li><b>Real ERP</b>now we use a test one</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-name="Live demo" data-notes="Thank you for your attention. Now we show it live: the warehouse is empty, so every box you will see is a real tag. We open the draft receipt, hold the trigger near each tag, and post it. Then we hide one box and run an inventory: the site shows four of five. If the Wi-Fi does not work, open the backup link: there the scanner is simulated. We are ready for your questions.">
+  <div class="copy">
+    <h2>Now let us scan a real box</h2>
+    <ol class="steps"><li>Open the draft receipt and press Scan</li><li>Hold the trigger near the tag</li><li>Watch the box appear in stock</li></ol>
+    <a class="link" href="http://localhost:5173" target="_blank" rel="noopener">Open the live site</a>
+    <p class="note">The real scanner talks to the server on this laptop. Backup with a simulated scanner: <a href="https://rfid-warehouse-scanner.vercel.app" target="_blank" rel="noopener">rfid-warehouse-scanner.vercel.app</a></p>
+    <p>Thank you. We are ready for your questions.</p>
+  </div>
+</section>
+
+<div class="notes" hidden></div>
+<nav aria-label="Slides"><div class="shelf"></div><div class="where"></div></nav>
+<script>/*JS*/</script>
+</body>
+</html>

@@ -1,9 +1,10 @@
-// Кнопка «Загрузить синтетический склад»: копия текущей базы, очистка, заполнение.
+// Замена всех данных склада: синтетический склад (с копией текущей базы) или начало живого показа.
 import { db } from './db.js';
 import { hub, devices } from './hub.js';
 import { erp } from './erp/index.js';
 import { config } from './config.js';
-import { fillWarehouse } from './seed.js';
+import { fail } from './stock.js';
+import { fillLive, fillWarehouse } from './seed.js';
 
 // Порядок важен: сначала таблицы, которые ссылаются на другие.
 const TABLES = [
@@ -12,15 +13,27 @@ const TABLES = [
 ];
 
 export async function loadSyntheticWarehouse() {
+  if (config.live) throw fail(409, 'Идёт живой показ: выдуманные данные сюда не загружаются');
   let backup = null;
   if (db.backup) {
     // в демо-сборке (sql.js) копировать некуда
     backup = `${config.dbFile}.${new Date().toISOString().replace(/[:.]/g, '-')}.bak`;
     await db.backup(backup);
   }
+  return { loaded: true, backup, warning: await replaceData(fillWarehouse) };
+}
+
+// Повтор показа с чистого листа. Только в базе живого показа, рабочую базу эта функция не трогает.
+export async function restartLive() {
+  if (!config.live) throw fail(409, 'Сервер запущен не в режиме живого показа');
+  for (const id of devices.keys()) hub.sendCmd(id, { cmd: 'stop' });
+  return { loaded: true, warning: await replaceData(fillLive) };
+}
+
+async function replaceData(fill) {
   db.transaction(() => {
     TABLES.forEach((t) => db.prepare(`DELETE FROM ${t}`).run());
-    fillWarehouse(db);
+    fill(db);
   })();
 
   // Учебная ERP и симулятор живут отдельно — возвращаем и их к тем же остаткам.
@@ -35,5 +48,5 @@ export async function loadSyntheticWarehouse() {
   }
   for (const id of devices.keys()) hub.sendCmd(id, { cmd: 'reset' });
   hub.emit('stock:changed', {});
-  return { loaded: true, backup, warning };
+  return warning;
 }

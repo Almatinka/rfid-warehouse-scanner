@@ -1,17 +1,37 @@
 // Наполнение БД синтетическим складом. Вызывается при старте сервера, если база пустая.
 // `npm run reset -w server` — удалить базу и начать заново.
 import fs from 'node:fs';
-import { PRODUCTS, SKUS, buildBoxes, buildDrafts, buildHistory } from './seed-data.js';
+import { LIVE_SKUS, PRODUCTS, SKUS, buildBoxes, buildDrafts, buildHistory } from './seed-data.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PREFIX = { receipt: 'ПР', shipment: 'ОТ', writeoff: 'СП' };
 const GONE = { shipment: 'shipped', writeoff: 'written_off' };
 
-export function seedIfEmpty(db) {
+export function seedIfEmpty(db, live = false) {
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM products').get();
   if (n > 0) return false;
-  db.transaction(() => fillWarehouse(db))();
+  db.transaction(() => (live ? fillLive(db) : fillWarehouse(db)))();
   return true;
+}
+
+// Живой показ: справочник и черновик прихода есть, коробок нет. Любая коробка на складе — это считанная метка.
+export function fillLive(db, now = Date.now()) {
+  const day = (t) => new Date(t).toISOString().slice(0, 10);
+  for (const s of LIVE_SKUS) {
+    const p = PRODUCTS.find((x) => x.id === s.productId);
+    db.prepare('INSERT INTO products (id, name, category) VALUES (?, ?, ?)').run(p.id, p.name, p.category);
+    db.prepare('INSERT INTO skus (id, product_id, code, name, pack, min_qty, shelf_life_days) VALUES (?, ?, ?, ?, ?, 0, ?)')
+      .run(s.id, p.id, s.code, s.name, s.pack, p.shelfLifeDays);
+  }
+  for (const name of ['Стеллаж A-1', 'Стеллаж A-2']) db.prepare('INSERT INTO locations (name) VALUES (?)').run(name);
+  const sku = LIVE_SKUS[0];
+  const shelfLife = PRODUCTS.find((p) => p.id === sku.productId).shelfLifeDays;
+  const docId = db.prepare("INSERT INTO documents (type, number, status, partner, erp_key) VALUES ('receipt', 'ПР-000001', 'draft', 'Живой показ', ?)")
+    .run(crypto.randomUUID()).lastInsertRowid;
+  const lineId = db.prepare('INSERT INTO document_lines (document_id, sku_id, qty, batch, produced_at, expires_at, location) VALUES (?, ?, 5, ?, ?, ?, ?)')
+    .run(docId, sku.id, `${sku.code}-LIVE`, day(now), day(now + shelfLife * DAY), 'Стеллаж A-1').lastInsertRowid;
+  db.prepare('UPDATE documents SET active_line_id = ? WHERE id = ?').run(lineId, docId);
+  db.prepare("INSERT INTO settings (key, value) VALUES ('dataset', 'live') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
 }
 
 // Вызывать внутри транзакции, на пустых таблицах.

@@ -6,13 +6,15 @@ import { daysLeft, fmtDate } from '../api.js';
 import { downloadFromApi } from '../demo/DemoBits.jsx';
 
 // Режимы сканера. led — цвет светодиода на устройстве (показываем маленькой точкой).
+// Цвета как на сканере: три отдельных светодиода, красный, зелёный и жёлтый.
+const ALL = 'linear-gradient(90deg, #dc2626 33%, #22c55e 33% 66%, #eab308 66%)';
 export const MODES = {
-  inventory: { title: 'Инвентаризация', hint: 'Сверка с остатками ERP', icon: ClipboardCheck, led: '#3b82f6', ledName: 'синий' },
+  inventory: { title: 'Инвентаризация', hint: 'Сверка с остатками ERP', icon: ClipboardCheck, led: '#eab308', ledName: 'жёлтый' },
   count: { title: 'Подсчёт', hint: 'Что и сколько', icon: Hash, led: '#22c55e', ledName: 'зелёный' },
-  find: { title: 'Поиск коробки', hint: 'Пищит чаще — ближе', icon: Radar, led: '#8b5cf6', ledName: 'фиолетовый' },
-  bind: { title: 'Привязка меток', hint: 'Метка → SKU', icon: Tag, led: '#e4e4e7', ledName: 'белый' },
+  find: { title: 'Поиск коробки', hint: 'Пищит чаще — ближе', icon: Radar, led: 'linear-gradient(90deg, #dc2626 50%, #eab308 50%)', ledName: 'красный и жёлтый' },
+  bind: { title: 'Привязка меток', hint: 'Метка → SKU', icon: Tag, led: ALL, ledName: 'все три' },
   // Сканирование в документ. На устройстве это режимы bind и count, поэтому и цвета те же.
-  receive: { title: 'Приёмка', hint: 'Метки идут в приход', icon: PackagePlus, led: '#e4e4e7', ledName: 'белый' },
+  receive: { title: 'Приёмка', hint: 'Метки идут в приход', icon: PackagePlus, led: ALL, ledName: 'все три' },
   pick: { title: 'Сбор по документу', hint: 'Метки идут в документ', icon: PackageCheck, led: '#22c55e', ledName: 'зелёный' },
 };
 

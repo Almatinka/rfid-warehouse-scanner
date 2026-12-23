@@ -24,7 +24,8 @@ const demoAliases = {
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo';
   return {
-    plugins: [react(), tailwindcss()],
+    // Метка в index.html: по ней сервер на ноутбуке отличает сборку с симулятором от обычной.
+    plugins: [react(), tailwindcss(), demo && { name: 'demo-mark', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'rfid-demo', content: '1' }, injectTo: 'head' }] }],
     resolve: demo ? { alias: demoAliases } : {},
     build: demo ? { target: 'es2022' } : {},
     server: {

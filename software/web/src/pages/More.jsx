@@ -1,8 +1,8 @@
 // Разделы, которые не поместились в нижнюю навигацию телефона, и загрузка демо-данных.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, CalendarClock, ChevronRight, Database, History, Tag } from 'lucide-react';
-import { api } from '../api.js';
+import { ArrowLeftRight, CalendarClock, ChevronRight, Database, History, RotateCcw, Tag } from 'lucide-react';
+import { api, useApi } from '../api.js';
 import { Page, Panel, Section, ConfirmButton, ErrorText, List } from '../components/ui.jsx';
 
 const ITEMS = [
@@ -14,6 +14,16 @@ const ITEMS = [
 
 export default function More() {
   const [state, setState] = useState({});
+  const { data: overview } = useApi('/dashboard');
+  async function restart() {
+    setState({ busy: true });
+    try {
+      const r = await api.post('/live/restart', { confirm: true });
+      setState({ done: 'Склад снова пустой, можно начинать показ', error: r.warning });
+    } catch (e) {
+      setState({ error: e.message });
+    }
+  }
   async function load() {
     setState({ busy: true });
     try {
@@ -43,12 +53,23 @@ export default function More() {
       </Panel>
       <Section title="Демонстрация">
         <Panel className="p-4 space-y-3">
-          <p className="text-[14px] text-muted">
-            Синтетический склад: 24 SKU, 250 коробок, 60 дней приходов и отгрузок. Заменит все текущие данные, включая привязанные метки.
-          </p>
-          <ConfirmButton variant="secondary" icon={Database} className="w-full" disabled={state.busy} confirmText="Заменить данные" onConfirm={load}>
-            {state.busy ? 'Загружаем…' : 'Загрузить синтетический склад'}
-          </ConfirmButton>
+          {overview?.live ? (
+            <>
+              <p className="text-[14px] text-muted">Живой показ: на складе появляется только то, что считал сканер. Рабочая база хранится отдельно.</p>
+              <ConfirmButton variant="secondary" icon={RotateCcw} className="w-full" disabled={state.busy} confirmText="Очистить склад" onConfirm={restart}>
+                {state.busy ? 'Очищаем…' : 'Начать показ заново'}
+              </ConfirmButton>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] text-muted">
+                Синтетический склад: 24 SKU, 250 коробок, 60 дней приходов и отгрузок. Заменит все текущие данные, включая привязанные метки.
+              </p>
+              <ConfirmButton variant="secondary" icon={Database} className="w-full" disabled={state.busy} confirmText="Заменить данные" onConfirm={load}>
+                {state.busy ? 'Загружаем…' : 'Загрузить синтетический склад'}
+              </ConfirmButton>
+            </>
+          )}
           {state.done && <p role="status" className="rounded-2xl bg-ok-wash text-ok text-[14px] p-3 break-words">{state.done}</p>}
           <ErrorText>{state.error}</ErrorText>
         </Panel>

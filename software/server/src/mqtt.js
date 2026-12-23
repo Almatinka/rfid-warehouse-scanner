@@ -8,7 +8,7 @@
 import net from 'node:net';
 import { Aedes } from 'aedes';
 import { updateDevice } from './hub.js';
-import { ingestTags } from './sessions.js';
+import { ingestTags, resumeSession } from './sessions.js';
 
 export async function startMqtt(port) {
   const broker = await Aedes.createBroker();
@@ -34,6 +34,7 @@ export async function startMqtt(port) {
 
     if (kind === 'status') {
       updateDevice(deviceId, data);
+      resumeSession(deviceId, data);
     } else if (Array.isArray(data.tags)) {
       updateDevice(deviceId, { online: true });
       ingestTags(deviceId, data.tags.filter((t) => t && t.epc));

@@ -13,6 +13,7 @@
   "scripts": {
     "demo": "concurrently -k -n server,erp,web,sim -c blue,magenta,green,yellow \"npm:server\" \"npm:erp\" \"npm:web\" \"npm:sim:wait\"",
     "stack": "concurrently -k -n server,erp,web -c blue,magenta,green \"npm:server\" \"npm:erp\" \"npm:web\"",
+    "live": "concurrently -k -n server,erp,web -c blue,magenta,green \"npm:server -- -- --live\" \"npm:erp -- -- --live\" \"npm:web\"",
     "server": "npm run start -w server",
     "erp": "npm run start -w mock-erp",
     "web": "npm run dev -w web",

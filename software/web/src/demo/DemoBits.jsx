@@ -16,8 +16,8 @@ export function DemoBanner() {
   return (
     <div className="bg-ink text-white text-[13px] px-4 py-2 flex items-center gap-3 flex-wrap">
       <span className="flex-1 min-w-[220px]">
-        Демо-версия: сервер, учётная система и симулятор сканера работают прямо в браузере. Настоящий сканер
-        подключается к версии на ноутбуке.
+        Здесь метки считает симулятор, данные выдуманные. Настоящий сканер работает с сайтом на ноутбуке:{' '}
+        <a href="http://localhost:5173" className="underline underline-offset-2">открыть живой показ</a>
       </span>
       <button onClick={reset} className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20">
         <RotateCcw size={14} /> Сбросить данные

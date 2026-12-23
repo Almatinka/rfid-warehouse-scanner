@@ -14,7 +14,7 @@ import {
   postDocument, quickDocument, removeItem, removeLine, setActiveLine,
 } from './documents.js';
 import { dashboard, listLocations, listMovements } from './dashboard.js';
-import { loadSyntheticWarehouse } from './synthetic.js';
+import { loadSyntheticWarehouse, restartLive } from './synthetic.js';
 
 export const api = express.Router();
 
@@ -311,6 +311,12 @@ api.post('/documents/:id/stop', async (req, res) => {
 api.post('/documents/:id/post', async (req, res) => {
   await stopScan(req.params.id);
   res.json(await postDocument(req.params.id));
+});
+
+// Живой показ с чистого листа (npm run live).
+api.post('/live/restart', async (req, res) => {
+  if (req.body.confirm !== true) throw fail(400, 'Нужно подтверждение: склад показа будет очищен');
+  res.json(await oneAtATime(restartLive));
 });
 
 // ---------- Обзор склада ----------
