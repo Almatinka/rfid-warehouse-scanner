@@ -7,7 +7,7 @@
 //     --sound   в режиме поиска пищать терминальным звонком (\a)
 import mqtt from 'mqtt';
 import readline from 'node:readline';
-import { buildBoxes, LOST_SERIALS, FOREIGN_EPCS } from '../server/src/seed-data.js';
+import { buildBoxes, makeEpc, LOST_SERIALS, FOREIGN_EPCS } from '../server/src/seed-data.js';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -27,14 +27,21 @@ const log = (...a) => console.log(`[${DEVICE}]`, ...a);
 // ---------- Модель склада ----------
 
 // Все коробки, кроме «потерянных» — их физически нет на стеллаже.
-const shelfBoxes = buildBoxes().filter((b) => !LOST_SERIALS.includes(b.serial));
+const freshShelf = () => buildBoxes().filter((b) => !LOST_SERIALS.includes(b.serial));
+const shelfBoxes = freshShelf();
 // Пара коробок стоит за металлической стойкой — читаются плохо и могут быть пропущены.
 const HARD_TO_READ = new Set([shelfBoxes[10].epc, shelfBoxes[33].epc]);
 
 // Раскладываем метки вдоль прохода: x — метры от начала стеллажа.
-const aisle = shelfBoxes.map((b, i) => ({ epc: b.epc, x: i * 0.45 + (b.serial % 3) * 0.1 }));
-FOREIGN_EPCS.forEach((epc, i) => aisle.push({ epc, x: 4 + i * 9.3 }));
-const AISLE_LEN = Math.max(...aisle.map((t) => t.x));
+// Полки в несколько ярусов, поэтому на метр приходится 6–7 коробок.
+const AISLE_LEN = shelfBoxes.length * 0.15;
+const aisle = [];
+function fillAisle() {
+  aisle.length = 0;
+  shelfBoxes.forEach((b, i) => aisle.push({ epc: b.epc, x: i * 0.15 + (b.serial % 3) * 0.1 }));
+  FOREIGN_EPCS.forEach((epc, i) => aisle.push({ epc, x: 4 + i * 9.3 }));
+}
+fillAisle();
 // Зона отгрузки: сюда уезжают посчитанные паллеты. Инвентаризация стеллажа их не видит, поиск — находит.
 const dock = [];
 
@@ -53,7 +60,7 @@ function readChance(epc, d) {
 
 // ---------- Состояние устройства ----------
 
-const state = { mode: 'idle', session: null, trigger: false, battery: 87, seq: 0, targets: [], bindIndex: 0 };
+const state = { mode: 'idle', session: null, trigger: false, battery: 87, seq: 0, targets: [], doc: null, bindIndex: 0, newSerial: Date.now() };
 let scenario = null; // таймер текущего сценария
 let beep = { periodMs: 0, level: 0, timer: null, lastPrint: 0 };
 
@@ -106,6 +113,7 @@ client.on('message', (topic, payload) => {
     state.mode = cmd.mode;
     state.session = cmd.session;
     state.targets = cmd.targets || [];
+    state.doc = cmd.doc || null; // receive | pick — сканирование в складской документ
     log(`▶ сессия №${cmd.session}, режим «${cmd.mode}», светодиод: ${LED[cmd.mode]}`);
     publishStatus();
     if (MANUAL) log('   нажмите Enter — «курок»');
@@ -116,6 +124,10 @@ client.on('message', (topic, payload) => {
     state.mode = 'idle';
     setBeep(0, 0);
     publishStatus();
+  } else if (cmd.cmd === 'reset') {
+    // Загрузили синтетический склад заново — полки тоже возвращаем в исходный вид.
+    fillAisle();
+    dock.length = 0;
   } else if (cmd.cmd === 'beep') {
     setBeep(cmd.periodMs, cmd.level);
   }
@@ -160,7 +172,7 @@ function runScenario() {
   stopScenario();
   state.trigger = true;
   publishStatus();
-  const run = { inventory: walkAisle, count: scanPallet, find: approachTarget, bind: presentNewTag }[state.mode];
+  const run = { inventory: walkAisle, count: scanPallet, find: approachTarget, bind: presentNewTag, receive: unloadTruck, pick: pickBoxes }[state.doc || state.mode];
   if (run) run();
 }
 
@@ -253,6 +265,37 @@ function presentNewTag() {
     publishTags(tags);
     if (t >= 2000) stopScenario();
   }, TICK_MS);
+}
+
+// Подносим коробки к сканеру по одной, каждые 0,8 с.
+function presentOneByOne(epcs, onBox) {
+  let t = 0;
+  scenario = setInterval(() => {
+    t += TICK_MS;
+    const i = Math.floor((t - TICK_MS) / 800);
+    if (i >= epcs.length) return stopScenario();
+    if (t % 800 === TICK_MS) onBox?.(epcs[i]);
+    publishTags([{ epc: epcs[i], rssi: rssiAt(0.1) }]);
+  }, TICK_MS);
+}
+
+// Приход: разгружаем шесть новых коробок. После разгрузки они стоят на полке.
+function unloadTruck() {
+  const epcs = Array.from({ length: 6 }, () => makeEpc(++state.newSerial));
+  log(`🚚 приход: ${epcs.length} новых коробок`);
+  presentOneByOne(epcs, (epc) => aisle.push({ epc, x: Math.random() * AISLE_LEN }));
+}
+
+// Сбор по документу: берём то, что подсказал сервер. Коробки уезжают с полки.
+function pickBoxes() {
+  const here = state.targets.filter((epc) => [...aisle, ...dock].some((t) => t.epc === epc));
+  if (!here.length) log('📦 нечего собирать: сервер не назвал коробки или их нет на полке');
+  presentOneByOne(here, (epc) => {
+    for (const place of [aisle, dock]) {
+      const i = place.findIndex((x) => x.epc === epc);
+      if (i >= 0) place.splice(i, 1);
+    }
+  });
 }
 
 process.on('SIGINT', () => {

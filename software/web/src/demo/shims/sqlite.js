@@ -74,7 +74,7 @@ class Statement {
 
 export default class Database {
   constructor(file) {
-    this.key = 'demo:sqlite:' + file;
+    this.key = 'demo:sqlite:v2:' + file; // v2 — склад с документами; данные первой версии не читаем
     const saved = loadSaved(this.key);
     this.db = saved ? new SQL.Database(saved) : new SQL.Database();
     this.saveTimer = null;

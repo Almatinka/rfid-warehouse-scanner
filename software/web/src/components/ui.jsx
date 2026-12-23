@@ -1,7 +1,7 @@
 // UI-примитивы по web/DESIGN.md. Страницы собираются только из них, чтобы стиль был единым.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ClipboardCheck, Hash, Radar, Tag, TriangleAlert, Check } from 'lucide-react';
+import { ArrowLeft, ClipboardCheck, Hash, PackagePlus, PackageCheck, Radar, Tag, TriangleAlert, Check } from 'lucide-react';
 import { daysLeft, fmtDate } from '../api.js';
 import { downloadFromApi } from '../demo/DemoBits.jsx';
 
@@ -11,6 +11,9 @@ export const MODES = {
   count: { title: 'Подсчёт', hint: 'Что и сколько', icon: Hash, led: '#22c55e', ledName: 'зелёный' },
   find: { title: 'Поиск коробки', hint: 'Пищит чаще — ближе', icon: Radar, led: '#8b5cf6', ledName: 'фиолетовый' },
   bind: { title: 'Привязка меток', hint: 'Метка → SKU', icon: Tag, led: '#e4e4e7', ledName: 'белый' },
+  // Сканирование в документ. На устройстве это режимы bind и count, поэтому и цвета те же.
+  receive: { title: 'Приёмка', hint: 'Метки идут в приход', icon: PackagePlus, led: '#e4e4e7', ledName: 'белый' },
+  pick: { title: 'Сбор по документу', hint: 'Метки идут в документ', icon: PackageCheck, led: '#22c55e', ledName: 'зелёный' },
 };
 
 export function LedDot({ mode }) {
@@ -30,13 +33,14 @@ export function LiveDot({ tone = 'ok' }) {
   return <span className={`live-dot ${colors[tone]}`} />;
 }
 
-// Страница: липкий заголовок + контент. back — куда ведёт стрелка назад.
-export function Page({ title, subtitle, back, action, children, footer }) {
+// Страница: липкий заголовок + контент. back — куда ведёт стрелка назад. wide — для сводок и таблиц на десктопе.
+export function Page({ title, subtitle, back, action, children, footer, wide }) {
   const navigate = useNavigate();
+  const width = wide ? 'max-w-2xl lg:max-w-5xl' : 'max-w-2xl';
   return (
     <div className="min-h-[100dvh] pb-32 lg:pb-12">
       <header className="sticky top-0 z-10 bg-canvas/85 backdrop-blur-md border-b border-line/80">
-        <div className="max-w-2xl mx-auto px-4 h-16 flex items-center gap-2">
+        <div className={`${width} mx-auto px-4 h-16 flex items-center gap-2`}>
           {back && (
             <button
               onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(back))}
@@ -53,11 +57,11 @@ export function Page({ title, subtitle, back, action, children, footer }) {
           {action}
         </div>
       </header>
-      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-5">{children}</main>
+      <main className={`${width} mx-auto px-4 pt-5 space-y-5 ${footer ? 'pb-20' : ''}`}>{children}</main>
       {footer && (
         // Главное действие экрана — над нижней навигацией, чтобы не листать до него.
         <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] lg:bottom-0 lg:left-60 z-10 pointer-events-none">
-          <div className="max-w-2xl mx-auto px-4 pb-3 pt-6 bg-gradient-to-t from-canvas via-canvas/90 to-transparent pointer-events-auto">
+          <div className={`${width} mx-auto px-4 pb-3 pt-6 bg-gradient-to-t from-canvas via-canvas/90 to-transparent pointer-events-auto`}>
             {footer}
           </div>
         </div>
@@ -244,16 +248,18 @@ export function List({ children }) {
 // options: [[key, label, count?], ...] — count выводится моноширинным под подписью.
 export function Segmented({ options, value, onChange }) {
   return (
-    <div className="grid grid-flow-col auto-cols-fr gap-1 p-1 bg-zinc-200/60 rounded-2xl">
+    <div className="flex gap-1 p-1 bg-zinc-200/60 rounded-2xl overflow-x-auto [scrollbar-width:none]">
       {options.map(([key, label, count]) => (
         <button
           key={key}
+          type="button"
+          aria-pressed={value === key}
           onClick={() => onChange(key)}
-          className={`min-h-11 min-w-0 rounded-xl px-1.5 py-1 text-[13px] font-medium leading-tight transition duration-200 ease-[var(--ease-spring)] ${
+          className={`flex-1 shrink-0 min-h-11 rounded-xl px-2 py-1 text-[13px] font-medium leading-tight transition duration-200 ease-[var(--ease-spring)] ${
             value === key ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
           }`}
         >
-          <span className="block truncate">{label}</span>
+          <span className="block whitespace-nowrap">{label}</span>
           {count != null && <span className="block font-mono text-[12px] opacity-70">{count}</span>}
         </button>
       ))}

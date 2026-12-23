@@ -19,6 +19,8 @@ async function request(method, url, body) {
 export const api = {
   get: (url) => request('GET', url),
   post: (url, body) => request('POST', url, body || {}),
+  put: (url, body) => request('PUT', url, body),
+  del: (url) => request('DELETE', url),
 };
 
 // Загрузка данных с перезапросом: const { data, reload } = useApi('/skus')
@@ -27,7 +29,10 @@ export function useApi(url) {
   const [error, setError] = useState(null);
   const reload = useCallback(() => {
     if (!url) return;
-    api.get(url).then(setData, (e) => setError(e.message));
+    api.get(url).then(
+      (d) => (setData(d), setError(null)),
+      (e) => setError(e.message)
+    );
   }, [url]);
   useEffect(reload, [reload]);
   return { data, error, reload, setData };
@@ -39,6 +44,12 @@ export function useSocket(event, handler) {
     socket.on(event, handler);
     return () => socket.off(event, handler);
   }, [event, handler]);
+}
+
+// Перечитать данные, когда на складе что-то изменилось (в том числе с другого телефона).
+export function useStockEvents(reload) {
+  useSocket('stock:changed', reload);
+  useSocket('document:changed', reload);
 }
 
 // Список устройств, приходит по сокету сразу при подключении и при каждом изменении.
@@ -70,4 +81,15 @@ export function saveDevice(id) {
 export const fmtDateTime = (s) => (s ? new Date(s).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 export const fmtDate = (s) => (s ? new Date(s).toLocaleDateString('ru-RU') : '—');
 export const daysLeft = (s) => (s ? Math.floor((new Date(s) - Date.now()) / 86400000) : null);
+// Местная дата в формате поля <input type="date">
+export const isoDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
+
+// «1 коробка, 2 коробки, 5 коробок»
+export function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  return a > 10 && a < 20 ? many : b === 1 ? one : b >= 2 && b <= 4 ? few : many;
+}
+export const boxesText = (n) => `${n} ${plural(n, 'коробка', 'коробки', 'коробок')}`;
 export const shortEpc = (epc) => (epc && epc.length > 12 ? '…' + epc.slice(-8) : epc);

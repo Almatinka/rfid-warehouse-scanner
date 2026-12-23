@@ -1,18 +1,21 @@
 // Коробки по сроку годности (FEFO): что отгружать первым, что уже просрочено.
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, PackageSearch } from 'lucide-react';
-import { useApi } from '../api.js';
+import { useApi, useStockEvents } from '../api.js';
 import { Page, Panel, TagRow, List, EmptyState, Metric, Segmented, Skeleton } from '../components/ui.jsx';
 
 export default function Boxes() {
-  const [fefo, setFefo] = useState('');
-  const [q, setQ] = useState('');
-  const { data: all } = useApi('/boxes');
+  const [params] = useSearchParams();
+  const [fefo, setFefo] = useState(params.get('fefo') || '');
+  const [q, setQ] = useState(params.get('q') || '');
+  const { data: all, reload } = useApi('/boxes');
+  useStockEvents(reload);
 
   const count = (f) => (all || []).filter((b) => b.fefo === f).length;
   const boxes = (all || [])
     .filter((b) => !fefo || b.fefo === fefo)
-    .filter((b) => !q || `${b.epc} ${b.sku_code} ${b.batch}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((b) => !q || `${b.epc} ${b.sku_code} ${b.sku_name} ${b.batch} ${b.location}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <Page title="Сроки годности" subtitle="FEFO: первым уходит то, что раньше истекает">
@@ -26,7 +29,8 @@ export default function Boxes() {
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-quiet" />
         <input
           className="w-full min-h-12 rounded-[14px] border border-line bg-surface pl-10 pr-3.5 outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 placeholder:text-quiet"
-          placeholder="EPC, артикул или партия"
+          placeholder="Артикул, партия, место или EPC"
+          aria-label="Поиск"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

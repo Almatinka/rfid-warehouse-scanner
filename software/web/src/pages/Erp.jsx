@@ -8,7 +8,7 @@ import { Page, Panel, Section, Button, ButtonLink, ErrorText, EmptyState, List, 
 const ACTIONS = {
   fetchStock: 'Получены остатки',
   sendInventory: 'Отправлена инвентаризация',
-  sendMovement: 'Отправлен расход',
+  sendMovement: 'Отправлен документ',
   webhook: 'Вебхук',
   import: 'Импорт CSV',
 };

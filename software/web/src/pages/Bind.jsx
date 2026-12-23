@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, ScanLine, TriangleAlert } from 'lucide-react';
 import { api, useApi, useSocket, useDevices, getSavedDevice } from '../api.js';
-import { Page, Panel, Button, ErrorText, FefoBadge, Field, inputClass, Epc, LiveDot } from '../components/ui.jsx';
-
-const today = () => new Date().toISOString().slice(0, 10);
-const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+import { Page, Panel, Button, ErrorText, FefoBadge, Epc, LiveDot } from '../components/ui.jsx';
+import { BatchFields, emptyBatch } from '../components/stock.jsx';
 
 // Шаги сверху: где оператор сейчас.
 function Steps({ step }) {
@@ -37,7 +35,7 @@ export default function Bind() {
   const [sessionId, setSessionId] = useState(null);
   const [tag, setTag] = useState(null); // { epc, rssi }
   const [existing, setExisting] = useState(null); // коробка, если метка уже известна
-  const [form, setForm] = useState({ skuId: params.get('sku') || '', batch: '', producedAt: today(), expiresAt: plusDays(365), location: '' });
+  const [form, setForm] = useState(emptyBatch(params.get('sku') || ''));
   const [saved, setSaved] = useState(null);
   const [error, setError] = useState('');
   const sessionRef = useRef(null);
@@ -91,7 +89,6 @@ export default function Bind() {
     }
   }
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const step = saved ? 2 : tag ? 1 : 0;
   const waiting = sessionId && !tag;
 
@@ -161,30 +158,7 @@ export default function Bind() {
             </div>
           )}
 
-          <Field label="SKU">
-            <select className={inputClass} value={form.skuId} onChange={set('skuId')}>
-              <option value="">Выберите SKU</option>
-              {skus?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code} · {s.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Партия" hint="Как на этикетке коробки">
-            <input className={inputClass} value={form.batch} onChange={set('batch')} placeholder="PLV-250-261110" />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Произведено">
-              <input type="date" className={inputClass} value={form.producedAt} onChange={set('producedAt')} />
-            </Field>
-            <Field label="Годен до">
-              <input type="date" className={inputClass} value={form.expiresAt} onChange={set('expiresAt')} />
-            </Field>
-          </div>
-          <Field label="Место">
-            <input className={inputClass} value={form.location} onChange={set('location')} placeholder="Стеллаж C-1" />
-          </Field>
+          <BatchFields skus={skus} value={form} onChange={setForm} />
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <Button variant="accent" icon={Check} disabled={!form.skuId} onClick={save}>
               Сохранить привязку

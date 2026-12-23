@@ -3,7 +3,7 @@
 // Любой адаптер — это объект с тремя async-методами:
 //   fetchExpectedStock()        -> [{ sku, qty, name? }]        ожидаемые остатки (в коробках)
 //   sendInventoryResult(payload) -> { docNumber, ... }           результат инвентаризации + расхождения
-//   sendMovement(movement)       -> { docNumber, ... }           движение товара (расход/отгрузка)
+//   sendMovement(movement)       -> { docNumber, ... }           движение: docType receipt | issue | writeoff
 //
 // Какой адаптер включён, задаёт переменная ERP_ADAPTER (mock | file | 1c).
 // Все вызовы проходят через withLog(): пишутся в таблицу erp_log и уходят в веб по Socket.IO.

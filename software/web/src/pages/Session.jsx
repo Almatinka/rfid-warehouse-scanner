@@ -30,10 +30,11 @@ export default function Session() {
 
   if (!session)
     return (
-      <Page title="Сессия" back="/">
+      <Page title="Сессия" back="/scan">
         <Skeleton rows={4} />
       </Page>
     );
+  if (session.document_id) return <Navigate to={`/documents/${session.document_id}`} replace />;
   if (session.mode === 'bind') return <Navigate to={`/session/${id}/report`} replace />;
 
   const mode = MODES[session.mode];
@@ -57,7 +58,7 @@ export default function Session() {
           <span className="font-mono">№{id}</span> · {session.device_id} · <LedDot mode={session.mode} /> {mode.ledName}
         </span>
       }
-      back="/"
+      back="/scan"
       action={finished ? <Pill>завершена</Pill> : <Pill tone="accent"><LiveDot tone="accent" /> идёт</Pill>}
       footer={
         finished ? (
