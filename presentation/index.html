@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IoT RFID Smart Warehouse</title>
+<style>
+:root{
+  --bg:#0a1226; --panel:#111b36; --line:#26345f; --ink:#f3f6fc; --mut:#93a1c4; --cy:#4cd9f6;
+  --red:#ff5a67; --grn:#3ddc97; --yel:#ffd23a; --org:#ff8a1f;
+  --font:"Inter","SF Pro Text","Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.mono{font-family:var(--mono)}
+
+/* chrome */
+.num{position:absolute;right:120px;bottom:38px;font-size:22px;color:var(--mut);font-variant-numeric:tabular-nums;z-index:20}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--cy);width:0;transition:width .6s var(--ease);z-index:20}
+.hint{position:absolute;left:120px;bottom:38px;font-size:20px;color:var(--mut);z-index:20;transition:opacity 1s}
+
+/* slides + one transition */
+.slide{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.slide.active{visibility:visible;z-index:3;animation:inFwd .7s var(--ease) both}
+.slide.active.back{animation-name:inBack}
+.slide.leaving{visibility:visible;z-index:2;animation:out .5s ease both}
+.slide.leaving .a{opacity:1!important;transform:none!important;animation:none!important}
+@keyframes inFwd{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes inBack{from{opacity:0;transform:translateX(-56px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0}}
+.a{opacity:0}
+.slide.active .a{animation:rise .7s var(--ease) var(--d,.15s) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+.t{position:absolute;left:120px;top:92px;margin:0;font-size:84px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.p{font-size:34px;line-height:1.5;color:#d4ddf1;margin:0}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* S1 */
+.s1 h1{position:absolute;left:120px;top:150px;margin:0;font-size:96px;line-height:1.04;font-weight:700;letter-spacing:-.025em;width:1000px}
+.s1 .sub{position:absolute;left:120px;top:520px;width:880px;font-size:34px;line-height:1.45;color:var(--mut)}
+.s1 .team{position:absolute;left:120px;bottom:100px;display:flex;gap:80px;font-size:26px;line-height:1.5}
+.s1 .team small{display:block;font-size:20px;color:var(--mut);margin-bottom:6px}
+.s1 .photo{position:absolute;right:120px;top:110px;width:645px;height:860px;border-radius:20px;object-fit:cover;object-position:50% 50%}
+
+/* S2 */
+.s2 .def{position:absolute;left:120px;top:250px;width:800px}
+.s2 .rows{margin-top:46px;border-top:1px solid var(--line)}
+.s2 .rows div{display:flex;gap:28px;padding:20px 0;border-bottom:1px solid var(--line);font-size:30px;line-height:1.35}
+.s2 .rows b{flex:none;width:250px;color:var(--mut);font-weight:500}
+.rfid{position:absolute;left:1000px;top:180px;width:800px;height:790px;overflow:hidden}
+.badge{position:absolute;width:210px;height:210px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;transition:box-shadow .3s}
+.badge img{width:76%;height:76%;object-fit:contain}
+.badge.rd{left:50px;top:170px}
+.badge.tg{right:50px;top:170px}
+.badge.tg img{width:100%;height:100%;object-fit:cover}
+.badge.tg.hit{box-shadow:0 0 0 12px rgba(61,220,151,.45)}
+.wave{position:absolute;left:155px;top:275px;width:0;height:0}
+.wave i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;border:2px solid var(--cy);opacity:0;animation:ping 2.7s linear infinite}
+.wave i:nth-child(2){animation-delay:.9s}.wave i:nth-child(3){animation-delay:1.8s}
+@keyframes ping{0%{transform:scale(.9);opacity:.9}100%{transform:scale(7);opacity:0}}
+.rfid .lbl{position:absolute;top:400px;width:210px;text-align:center;font-size:26px;font-weight:600}
+.rfid .lbl small{display:block;color:var(--mut);font-weight:400;font-size:22px;margin-top:4px}
+.rfid .mhz{position:absolute;left:0;right:0;top:56px;text-align:center;font-size:26px;color:var(--cy)}
+.readout{position:absolute;left:36px;right:36px;bottom:36px;height:210px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:28px 34px;display:flex;align-items:center;justify-content:space-between}
+.readout small{display:block;font-size:22px;color:var(--mut);margin-bottom:10px}
+.readout .uidv{font-family:var(--mono);font-size:38px;font-weight:600;color:var(--grn);white-space:nowrap;min-height:50px}
+.readout .cnt{text-align:right}
+.readout .cnt b{font-size:84px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* S3 */
+.s3 .list{position:absolute;left:120px;top:270px;width:1050px;border-top:1px solid var(--line)}
+.s3 .list div{padding:24px 0;border-bottom:1px solid var(--line);font-size:40px;font-weight:600;line-height:1.2}
+.s3 .list small{display:block;font-size:27px;font-weight:400;color:var(--mut);margin-top:6px}
+.s3 .cost{position:absolute;left:1330px;top:270px;width:470px}
+.s3 .cost b{display:block;font-size:150px;line-height:1;font-weight:700;letter-spacing:-.03em}
+.s3 .cost b span{font-size:80px;color:var(--cy);margin-left:8px}
+.s3 .cost p{margin:18px 0 0;font-size:30px;line-height:1.4;color:var(--mut)}
+
+/* S4 */
+.s4 .cols{position:absolute;left:120px;right:120px;top:300px;display:grid;grid-template-columns:repeat(5,1fr);gap:30px}
+.s4 .col h3{margin:0 0 26px;padding-bottom:14px;border-bottom:2px solid var(--cy);font-size:34px;font-weight:700}
+.s4 .it{display:flex;gap:14px;align-items:flex-start;margin-bottom:48px}
+.s4 .it .im{flex:none;width:78px;height:78px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.s4 .it .im img{max-width:90%;max-height:90%;object-fit:contain}
+.s4 .it .im svg{width:52px;height:52px;stroke:#16264f;fill:none;stroke-width:2;stroke-linecap:round}
+.s4 .it b{display:block;font-size:29px;line-height:1.15;font-weight:600}
+.s4 .it span{display:block;font-size:24px;line-height:1.3;color:var(--mut);margin-top:5px}
+.s4 .it .pin{font-family:var(--mono);font-size:21px;color:var(--cy)}
+
+/* S5 */
+.s5 .l{position:absolute;left:120px;top:230px;width:560px}
+.s5 .l .shot{background:#eef2f8;border-radius:16px;overflow:hidden}
+.s5 .l .shot img{width:100%;display:block}
+.s5 .l .btn{margin-top:22px;display:inline-flex;gap:12px;align-items:center;cursor:pointer;font:inherit;font-size:24px;font-weight:600;color:var(--cy);padding:0;background:none;border:0;border-bottom:1px solid var(--cy)}
+.s5 .l .warn{margin-top:26px;padding:6px 0 6px 22px;border-left:4px solid var(--red);font-size:28px;line-height:1.4}
+.s5 .r{position:absolute;left:760px;top:215px;width:1040px}
+.pinmap{width:100%;height:auto;display:block}
+.pinmap .w{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:1000}
+.slide.active .pinmap .w{animation:draw 1.2s ease var(--d) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pinmap text{font-family:var(--font)}
+.pinmap .box{fill:var(--panel);stroke:var(--line);stroke-width:2}
+.periph{display:flex;flex-wrap:wrap;gap:12px 34px;margin-top:20px;font-size:24px;color:#d4ddf1}
+.periph span{display:inline-flex;align-items:center;gap:10px}
+.dotc{width:14px;height:14px;border-radius:50%;display:inline-block}
+
+/* S6 */
+.s6 .ph{position:absolute;top:210px;width:560px;height:720px;border-radius:16px;overflow:hidden}
+.s6 .ph img{width:100%;height:100%;object-fit:cover}
+.s6 .ph .cap{position:absolute;left:0;right:0;bottom:0;padding:80px 28px 24px;background:linear-gradient(transparent,rgba(5,10,24,.88));font-size:28px;font-weight:600}
+.s6 .ph .cap small{display:block;font-size:22px;font-weight:400;color:#c4cfe8;margin-top:4px}
+.s6 .facts{position:absolute;left:1330px;top:210px;width:470px;border-top:1px solid var(--line)}
+.s6 .facts div{padding:26px 0;border-bottom:1px solid var(--line);font-size:34px;font-weight:600;line-height:1.25}
+.s6 .facts small{display:block;font-size:25px;font-weight:400;color:var(--mut);margin-top:6px}
+
+/* S7 */
+.s7 .l{position:absolute;left:120px;top:250px;width:800px}
+.s7 .parts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 24px;border-top:1px solid var(--line)}
+.s7 .parts div{padding:18px 0;border-bottom:1px solid var(--line);font-size:32px;font-weight:600}
+.s7 .parts i{font-style:normal;font-family:var(--mono);font-size:22px;color:var(--cy);margin-right:12px}
+.s7 ul{list-style:none;padding:0;margin:36px 0 0}
+.s7 li{font-size:29px;line-height:1.4;color:#d4ddf1;margin-bottom:16px;padding-left:26px;position:relative}
+.s7 li:before{content:"";position:absolute;left:0;top:.62em;width:10px;height:10px;border-radius:2px;background:var(--cy)}
+.s7 .viewer{position:absolute;left:1000px;top:130px;width:800px;height:810px;border-radius:16px;overflow:hidden;background:#eef2f8}
+.viewer .imgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s;padding:28px 28px 90px}
+.viewer .imgs img.on{opacity:1}
+.viewer .tabs{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;gap:10px}
+.viewer .tabs button{all:unset;cursor:pointer;padding:10px 24px;border-radius:8px;font-size:24px;font-weight:600;color:#3a4a6d;border:1px solid rgba(20,40,90,.2);background:#fff}
+.viewer .tabs button.on{color:#fff;background:#0a1226;border-color:#0a1226}
+
+/* S8 */
+.s8 .list{position:absolute;left:120px;top:250px;width:900px;border-top:1px solid var(--line)}
+.sig{display:flex;align-items:center;gap:28px;padding:19px 14px;border-bottom:1px solid var(--line);font-size:36px;font-weight:600;cursor:pointer;transition:background .3s}
+.sig.on{background:rgba(76,217,246,.10)}
+.sig .led{width:30px;height:30px;border-radius:50%;flex:none}
+.sig small{display:block;font-size:25px;color:var(--mut);font-weight:400}
+.led.y{background:var(--yel)}.led.g{background:var(--grn)}.led.r{background:var(--red)}
+.led.o{background:var(--org);animation:blink 1s steps(1) infinite}
+.led.tk{background:#fff;animation:tick 1.4s infinite}
+.led.e{background:var(--red);animation:triple 2.4s steps(1) infinite}
+@keyframes blink{50%{opacity:.15}}
+@keyframes tick{0%,86%{opacity:.2}90%,96%{opacity:1}100%{opacity:.2}}
+@keyframes triple{0%,22%{opacity:1}25%,28%{opacity:.12}31%,56%{opacity:1}59%,62%{opacity:.12}65%,90%{opacity:1}93%,100%{opacity:.12}}
+.s8 .dev{position:absolute;left:1130px;top:200px;width:670px;height:730px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.dev .body{width:340px;height:450px;border-radius:40px 40px 64px 64px;background:#18233f;border:2px solid var(--line);position:relative}
+.dev .win{position:absolute;left:32px;right:32px;top:34px;height:84px;border-radius:12px;border:1px dashed var(--cy);display:grid;place-items:center;font-size:22px;color:var(--cy)}
+.dev .leds{position:absolute;left:0;right:0;top:165px;display:flex;justify-content:center;gap:40px}
+.dev .leds i{width:54px;height:54px;border-radius:50%;background:#0d1530;border:2px solid var(--line);position:relative;transition:.12s}
+.dev .leds i:after{content:attr(data-n);position:absolute;top:68px;left:50%;transform:translateX(-50%);font-size:18px;color:#6f82a8;font-style:normal}
+.dev .leds i.R.on{background:var(--red);box-shadow:0 0 36px var(--red)}
+.dev .leds i.G.on{background:var(--grn);box-shadow:0 0 36px var(--grn)}
+.dev .leds i.Y.on{background:var(--yel);box-shadow:0 0 36px var(--yel)}
+.dev .grip{position:absolute;left:100px;right:100px;bottom:-1px;height:160px;border-radius:26px 26px 56px 56px;background:#0f1a36;border:1px solid var(--line)}
+.dev .state{font-size:36px;font-weight:700;text-align:center;min-height:50px}
+.dev .snd{all:unset;cursor:pointer;position:absolute;right:0;top:0;font-size:22px;color:var(--mut);border-bottom:1px solid var(--line)}
+.dev .snd.on{color:var(--cy);border-color:var(--cy)}
+
+/* S9 */
+.s9 .stack{position:absolute;left:120px;top:250px;width:780px;border-top:1px solid var(--line)}
+.s9 .stack div{padding:20px 0;border-bottom:1px solid var(--line);font-size:36px;font-weight:600}
+.s9 .stack small{display:block;font-size:25px;font-weight:400;color:var(--mut);margin-top:4px}
+.s9 .win{position:absolute;left:990px;top:250px;width:810px;border-radius:12px;overflow:hidden;background:#0d1530;border:1px solid var(--line)}
+.win .tb{height:46px;background:#18234a;display:flex;align-items:center;gap:9px;padding:0 18px}
+.win .tb i{width:13px;height:13px;border-radius:50%;background:#46537c}
+.win .tb span{margin-left:16px;font-size:18px;color:var(--mut)}
+.win .scr{height:600px;overflow:hidden;background:#fff}
+.win .scr img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block;animation:kb 16s ease-in-out infinite alternate;transform-origin:14% 30%}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.5)}}
+.s9 .note{position:absolute;left:990px;top:930px;width:810px;font-size:26px;color:var(--mut);line-height:1.4}
+
+/* S10 */
+.s10 .l{position:absolute;left:120px;top:250px;width:740px}
+.s10 .fw{margin-top:40px;border-top:1px solid var(--line)}
+.s10 .fw div{padding:18px 0;border-bottom:1px solid var(--line);font-size:28px;display:flex;gap:24px;align-items:baseline}
+.s10 .fw .n{font-family:var(--mono);font-size:24px;color:var(--cy);min-width:230px}
+.s10 .code{position:absolute;left:930px;top:200px;width:870px;height:790px;border-radius:12px;background:#0c1530;border:1px solid var(--line);overflow:hidden}
+.code .tb{height:50px;background:#16214a;display:flex;align-items:center;padding:0 22px;font-size:20px;color:var(--mut)}
+.code pre{margin:0;padding:22px 30px;font-size:24px;line-height:1.5;color:#d4e2ff;white-space:pre;font-family:var(--mono)}
+.ln2{display:block;opacity:0}
+.slide.active .ln2{animation:cl .4s ease calc(.7s + var(--i)*.09s) both}
+@keyframes cl{to{opacity:1}}
+.kw{color:#ff8cc0}.fn{color:#7be0ff}.st{color:#a6f0a0}.cm{color:#6f86b8}.nu{color:#ffcf6e}.ty{color:#c9a8ff}
+.cur{display:inline-block;width:12px;height:26px;background:var(--cy);vertical-align:-5px;animation:caret 1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+
+/* S11 */
+.s11 .t{font-size:78px}
+.flow{position:absolute;left:110px;top:250px;width:1700px;height:350px}
+.node{position:absolute;top:30px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;transition:border-color .3s,background .3s}
+.node .ib{font-size:46px;height:50px}
+.node b{font-size:28px;font-weight:600}
+.node small{font-size:21px;color:var(--mut)}
+.node.hot{border-color:var(--cy);background:#14274a}
+.ln1{position:absolute;top:125px;height:3px;background:repeating-linear-gradient(90deg,#5b6b95 0 12px,transparent 12px 22px)}
+.lane2{position:absolute;left:480px;top:222px;width:790px;height:78px;border-left:3px dashed #5b6b95;border-bottom:3px dashed #5b6b95;border-right:3px dashed #5b6b95;border-radius:0 0 24px 24px}
+.lane2 span{position:absolute;left:0;right:0;bottom:-44px;text-align:center;font-size:23px;color:var(--mut);font-family:var(--mono)}
+.lbl2{position:absolute;font-size:19px;color:var(--cy);text-align:center;white-space:nowrap}
+.pk{position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(76,217,246,.45);offset-anchor:50% 50%;opacity:0;z-index:5}
+.steps{position:absolute;left:120px;top:675px;width:980px;display:grid;grid-template-columns:1fr 1fr;gap:10px 28px}
+.stp{display:flex;gap:16px;align-items:flex-start;font-size:24px;line-height:1.3;padding:10px 14px;border-radius:10px;color:var(--mut);transition:color .3s,background .3s}
+.stp i{font-style:normal;flex:none;font-family:var(--mono);font-weight:600;color:var(--mut)}
+.stp.on{color:var(--ink);background:rgba(76,217,246,.12)}
+.stp.on i{color:var(--cy)}
+.json{position:absolute;left:1160px;top:660px;width:640px;height:330px;border-radius:12px;background:#0c1530;border:1px solid var(--line);padding:22px 28px;font-size:24px;line-height:1.5;color:#d4e2ff;white-space:pre}
+.json small{display:block;font-family:var(--font);font-size:20px;color:var(--mut);margin-bottom:8px;white-space:normal}
+
+/* S12 */
+.s12 h2{position:absolute;left:120px;top:330px;margin:0;font-size:190px;line-height:1;font-weight:700;letter-spacing:-.035em}
+.s12 .sub{position:absolute;left:124px;top:560px;font-size:46px;color:var(--cy)}
+.s12 .demo{position:absolute;left:124px;top:700px;font-size:32px;line-height:1.6;color:#d4ddf1}
+.s12 .demo b{font-family:var(--mono);color:var(--cy);margin-right:16px;font-weight:600}
+.s12 .who{position:absolute;left:124px;bottom:100px;font-size:26px;color:var(--mut)}
+
+#notes{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(4,8,22,.96);border-top:1px solid var(--line);padding:18px 40px 22px;font-size:22px;line-height:1.5;color:#dfe9ff;display:none;max-height:34vh;overflow:auto}
+#notes.on{display:block}
+#notes b{color:var(--cy);font-size:15px;display:block;margin-bottom:4px}
+#lb{position:fixed;inset:0;z-index:60;background:rgba(4,8,22,.94);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:94vw;max-height:92vh;border-radius:10px;background:#fff}
+
+/* ?still: final state without animation (print / PDF) */
+.still *{animation:none!important;transition:none!important}
+.still .a{opacity:1!important;transform:none!important}
+.still .ln2{opacity:1!important}
+.still .pinmap .w{stroke-dashoffset:0!important}
+@media (prefers-reduced-motion:reduce){
+  .a,.ln2{opacity:1!important;transform:none!important;animation:none!important}
+  .slide.active{animation:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-erp" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h6M7 13h10"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+</svg>
+
+<div id="stage">
+  <div class="num" id="num">01 / 12</div>
+  <div class="bar" id="bar"></div>
+
+  <!-- 1 -->
+  <section class="slide s1" data-notes="Good afternoon. Our project is an IoT-based RFID smart warehouse inventory management system. We built a handheld RFID scanner on ESP32 that sends every scanned box over Wi-Fi to a server, and a web application that shows the stock in real time. Our team: Zholdas A., Khamit K., Zholdasbayeva Z. and Khamit M.">
+    <h1 class="a" style="--d:.1s">IoT-Based RFID Smart Warehouse Inventory Management System</h1>
+    <p class="sub a" style="--d:.35s">A handheld scanner on ESP32 sends every scanned box over Wi-Fi to a web app that shows the stock live.</p>
+    <div class="team a" style="--d:.5s">
+      <div><small>Made by</small>Zholdas A., Khamit K.<br>Zholdasbayeva Z., Khamit M.</div>
+      <div><small>Checked by</small>Mukhamedkali A.</div>
+    </div>
+    <img class="photo a" style="--d:.25s" src="assets/photo-b.webp" alt="The assembled scanner">
+  </section>
+
+  <!-- 2 -->
+  <section class="slide s2" data-notes="RFID means Radio-Frequency Identification. The reader antenna creates a 13.56 MHz field. A passive tag has no battery: it takes energy from this field and answers with its unique ID, the UID. Unlike a barcode, it does not need line of sight. In our system each box has one tag, so one scan counts one box.">
+    <h2 class="t a" style="--d:.05s">What is RFID?</h2>
+    <div class="def">
+      <p class="p a" style="--d:.2s">RFID identifies objects by radio. The reader’s antenna creates a field, a passive tag takes energy from it and answers with its unique ID. No battery and no line of sight needed.</p>
+      <div class="rows a" style="--d:.4s">
+        <div><b>Field</b>13.56 MHz</div>
+        <div><b>Tag</b>passive, returns a UID</div>
+        <div><b>In the warehouse</b>1 box = 1 tag = 1 scan</div>
+      </div>
+    </div>
+    <div class="rfid panel a" style="--d:.3s">
+      <div class="mhz">13.56 MHz field</div>
+      <div class="wave"><i></i><i></i><i></i></div>
+      <div class="badge rd"><img src="assets/p-rc522.webp" alt="RC522"></div>
+      <div class="badge tg" id="tag"><img src="assets/p-tag.webp" alt="Tag"></div>
+      <div class="lbl" style="left:50px">Reader<small>RC522</small></div>
+      <div class="lbl" style="right:50px">Tag<small>on every box</small></div>
+      <div class="readout">
+        <div><small>UID received</small><div class="uidv" id="uid">—</div></div>
+        <div class="cnt"><small>Boxes counted</small><b id="boxes">0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide s3" data-notes="In short, our project is a handheld RFID scanner for warehouse inventory. Every box has one tag. The operator chooses a mode on the phone, pulls the trigger and scans the boxes. The data goes over Wi-Fi to the server and appears on the phone in real time. In inventory mode the system compares the scan with the ERP stock and shows what is found, missing and extra. It also highlights expired products. The whole device costs about 9 200 tenge in parts.">
+    <h2 class="t a" style="--d:.05s">Key features and benefits</h2>
+    <div class="list">
+      <div class="a" style="--d:.2s">Live data<small>scans reach the phone over Wi-Fi</small></div>
+      <div class="a" style="--d:.3s">Three modes<small>inventory, count, tag binding</small></div>
+      <div class="a" style="--d:.4s">Report against the ERP<small>found, missing, extra</small></div>
+      <div class="a" style="--d:.5s">Expiry control (FEFO)<small>expired boxes are shown in red</small></div>
+      <div class="a" style="--d:.6s">Battery powered<small>charges over Type-C</small></div>
+    </div>
+    <div class="cost a" style="--d:.45s"><b>9 200<span>₸</span></b><p>approximate cost of all parts of one scanner</p></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide s4" data-notes="Here are all hardware components. The ESP32 is the main controller with built-in Wi-Fi. The RC522 reads 13.56 MHz tags over SPI and is powered from 3.3 volts. The trigger button, three LEDs and the buzzer form the user interface. Power comes from an 18650 battery: TP4056 charges it via Type-C, and MT3608 boosts 3.7 volts to 5 volts for the ESP32.">
+    <h2 class="t a" style="--d:.05s">Hardware components</h2>
+    <div class="cols">
+      <div class="col a" style="--d:.15s"><h3>Controller</h3>
+        <div class="it"><div class="im"><img src="assets/p-esp32.webp" alt=""></div><div><b>ESP32 DevKit</b><span>ESP32-WROOM-32 with Wi-Fi; talks MQTT and SPI</span><span class="pin">VIN 5 V, logic 3.3 V</span></div></div>
+      </div>
+      <div class="col a" style="--d:.25s"><h3>Reader</h3>
+        <div class="it"><div class="im"><img src="assets/p-rc522.webp" alt=""></div><div><b>RC522</b><span>13.56 MHz, one tag at 2–4 cm</span><span class="pin">SPI, 3.3 V</span></div></div>
+        <div class="it"><div class="im"><img src="assets/p-tag.webp" alt=""></div><div><b>NFC tags</b><span>passive, store a UID; chip type not verified</span></div></div>
+      </div>
+      <div class="col a" style="--d:.35s"><h3>Operator</h3>
+        <div class="it"><div class="im"><img src="assets/p-button.webp" alt=""></div><div><b>Trigger</b><span>12×12 mm button</span><span class="pin">GPIO27</span></div></div>
+        <div class="it"><div class="im"><img src="assets/p-leds.webp" alt=""></div><div><b>3 LEDs, 220 Ω</b><span>modes and errors</span><span class="pin">GPIO32, 33, 25</span></div></div>
+        <div class="it"><div class="im"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="4"/></svg></div><div><b>Passive buzzer</b><span>driven by the firmware</span><span class="pin">GPIO26</span></div></div>
+      </div>
+      <div class="col a" style="--d:.45s"><h3>Power</h3>
+        <div class="it"><div class="im"><img src="assets/p-battery.webp" alt=""></div><div><b>18650</b><span>3.7 V cell</span></div></div>
+        <div class="it"><div class="im"><img src="assets/p-tp4056.webp" alt=""></div><div><b>TP4056 Type-C</b><span>charging and protection</span></div></div>
+        <div class="it"><div class="im"><img src="assets/p-mt3608.webp" alt=""></div><div><b>MT3608</b><span>boosts 3.7 V to 5.0 V</span><span class="pin">to ESP32 VIN</span></div></div>
+      </div>
+      <div class="col a" style="--d:.55s"><h3>Body</h3>
+        <div class="it"><div class="im"><img src="assets/p-board.webp" alt=""></div><div><b>5×7 cm board</b><span>holds all modules</span></div></div>
+        <div class="it"><div class="im"><img src="assets/render-hero.webp" alt=""></div><div><b>Enclosure</b><span>5 printed parts</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide s5" data-notes="This is the full wiring diagram. RC522 is connected to the ESP32 SPI pins: SDA to GPIO 5, SCK to 18, MOSI to 23, MISO to 19 and RST to 4. The LEDs are on GPIO 32, 33 and 25 through 220 ohm resistors, the buzzer on GPIO 26 and the trigger on GPIO 27. All grounds are common. Important: the RC522 works only from 3.3 volts, 5 volts would damage it.">
+    <h2 class="t a" style="--d:.05s">Hardware structure</h2>
+    <div class="l">
+      <div class="shot a" style="--d:.2s"><img src="assets/render-ghost.webp" alt="Inside the scanner"></div>
+      <button class="btn a" style="--d:.4s" onclick="openLb('assets/wiring.webp')"><svg class="ic" style="font-size:26px"><use href="#i-expand"/></svg>Open the full schematic</button>
+      <div class="warn a" style="--d:.5s"><b>RC522 runs on 3.3 V only.</b> 5 V damages it. All grounds are common.</div>
+    </div>
+    <div class="r">
+      <svg class="pinmap a" style="--d:.15s" viewBox="0 0 1000 600">
+        <rect class="box" x="20" y="20" width="250" height="560" rx="14"/>
+        <rect class="box" x="730" y="20" width="250" height="560" rx="14"/>
+        <text x="145" y="64" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">ESP32</text>
+        <text x="855" y="64" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">RC522</text>
+        <g font-size="25" font-weight="600" fill="#d4ddf1">
+          <text x="44" y="123">GPIO 5</text><text x="44" y="189">GPIO 18</text><text x="44" y="255">GPIO 23</text><text x="44" y="321">GPIO 19</text><text x="44" y="387">GPIO 4</text><text x="44" y="453">3V3</text><text x="44" y="519">GND</text>
+        </g>
+        <g font-size="25" font-weight="600" fill="#d4ddf1" text-anchor="end">
+          <text x="958" y="123">SDA</text><text x="958" y="181">SCK</text><text x="958" y="239">MOSI</text><text x="958" y="297">MISO</text><text x="958" y="355" fill="#6f82a8">IRQ, unused</text><text x="958" y="413">GND</text><text x="958" y="471">RST</text><text x="958" y="529">3.3 V</text>
+        </g>
+        <path class="w" style="--d:.5s" stroke="#4cd9f6" d="M270 116 C500 116 500 116 730 116"/>
+        <path class="w" style="--d:.6s" stroke="#9a86ff" d="M270 182 C500 182 500 174 730 174"/>
+        <path class="w" style="--d:.7s" stroke="#ff7ab8" d="M270 248 C500 248 500 232 730 232"/>
+        <path class="w" style="--d:.8s" stroke="#ffb020" d="M270 314 C500 314 500 290 730 290"/>
+        <path class="w" style="--d:.9s" stroke="#3ddc97" d="M270 380 C500 380 500 464 730 464"/>
+        <path class="w" style="--d:1s" stroke="#ff5a67" d="M270 446 C500 446 500 522 730 522"/>
+        <path class="w" style="--d:1.1s" stroke="#8da2c9" d="M270 512 C500 512 500 406 730 406"/>
+        <g fill="#fff">
+          <circle r="7" opacity="0"><set attributeName="opacity" to="1" begin="1.8s"/><animateMotion dur="2.2s" repeatCount="indefinite" begin="1.8s" path="M270 116 C500 116 500 116 730 116"/></circle>
+          <circle r="7" opacity="0"><set attributeName="opacity" to="1" begin="2s"/><animateMotion dur="2.2s" repeatCount="indefinite" begin="2s" path="M270 182 C500 182 500 174 730 174"/></circle>
+          <circle r="7" opacity="0"><set attributeName="opacity" to="1" begin="2.2s"/><animateMotion dur="2.2s" repeatCount="indefinite" begin="2.2s" path="M270 248 C500 248 500 232 730 232"/></circle>
+          <circle r="7" opacity="0"><set attributeName="opacity" to="1" begin="2.4s"/><animateMotion dur="2.2s" repeatCount="indefinite" begin="2.4s" path="M730 290 C500 290 500 314 270 314"/></circle>
+          <circle r="7" opacity="0"><set attributeName="opacity" to="1" begin="2.6s"/><animateMotion dur="2.2s" repeatCount="indefinite" begin="2.6s" path="M270 380 C500 380 500 464 730 464"/></circle>
+        </g>
+      </svg>
+      <div class="periph a" style="--d:1.2s">
+        <span><i class="dotc" style="background:#fff"></i>GPIO27 trigger</span>
+        <span><i class="dotc" style="background:#8da2c9"></i>GPIO26 buzzer</span>
+        <span><i class="dotc" style="background:var(--red)"></i>GPIO32 red</span>
+        <span><i class="dotc" style="background:var(--grn)"></i>GPIO33 green</span>
+        <span><i class="dotc" style="background:var(--yel)"></i>GPIO25 yellow</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide s6" data-notes="This is the assembled scanner: a printed pistol-grip enclosure with the RC522 at the front and the LEDs on the lid.">
+    <h2 class="t a" style="--d:.05s">The assembled scanner</h2>
+    <div class="ph a" style="left:120px;--d:.2s"><img src="assets/photo-b.webp" alt=""><div class="cap">Front<small>RC522 behind the scan window</small></div></div>
+    <div class="ph a" style="left:710px;--d:.3s"><img src="assets/photo-a.webp" alt=""><div class="cap">Top and side<small>lid with LEDs, grip for the battery</small></div></div>
+    <div class="facts">
+      <div class="a" style="--d:.45s">5 printed parts<small>they snap together, no screws</small></div>
+      <div class="a" style="--d:.55s">Grip tilted 15°<small>holds the 18650 battery</small></div>
+      <div class="a" style="--d:.65s">Trigger lever<small>presses the 12×12 button</small></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide s7" data-notes="This is our 3D model. The enclosure is a handheld pistol-style scanner made of five printed parts: body, lid, grip, trigger and cap. There are no screws, everything snaps together. The RC522 antenna stands at the front wall behind a thinner scan window, the 18650 battery sits in the grip, and the LEDs and buzzer are on the lid so the operator can see them.">
+    <h2 class="t a" style="--d:.05s">3D model</h2>
+    <div class="l">
+      <div class="parts a" style="--d:.2s"><div><i>1</i>Body</div><div><i>2</i>Lid</div><div><i>3</i>Grip</div><div><i>4</i>Trigger</div><div><i>5</i>Cap</div></div>
+      <ul>
+        <li class="a" style="--d:.35s">Five printed parts that snap together without screws</li>
+        <li class="a" style="--d:.45s">The RC522 antenna sits at the front wall behind a thinner “scan window”</li>
+        <li class="a" style="--d:.55s">The grip is tilted 15° and holds the 18650; the trigger lever presses the 12×12 button</li>
+        <li class="a" style="--d:.65s">LEDs and buzzer on the lid, facing the operator</li>
+        <li class="a" style="--d:.75s">PETG or PLA, no supports</li>
+      </ul>
+    </div>
+    <div class="viewer a" style="--d:.25s">
+      <div class="imgs" id="v7"><img class="on" src="assets/render-hero.webp" alt="Assembled"><img src="assets/render-ghost.webp" alt="Transparent"><img src="assets/render-exploded.webp" alt="Exploded"></div>
+      <div class="tabs" id="t7"><button class="on">Assembled</button><button>Transparent</button><button>Exploded</button></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide s8" data-notes="The scanner has no display, like industrial Zebra sleds. The operator understands its state from the LEDs and the buzzer. Yellow means inventory mode, green means count mode. Red means Wi-Fi works but the server does not answer, blinking orange means no Wi-Fi. A short tick confirms that a tag was read and sent. If the RC522 does not answer at start-up, the scanner gives three long red signals.">
+    <h2 class="t a" style="--d:.05s">Scanner signals</h2>
+    <div class="list" id="l8">
+      <div class="sig a" style="--d:.2s"><span class="led y"></span><span>Yellow<small>inventory mode</small></span></div>
+      <div class="sig a" style="--d:.27s"><span class="led g"></span><span>Green<small>count mode</small></span></div>
+      <div class="sig a" style="--d:.34s"><span class="led r"></span><span>Red<small>no server connection</small></span></div>
+      <div class="sig a" style="--d:.41s"><span class="led o"></span><span>Blinking orange<small>no Wi-Fi</small></span></div>
+      <div class="sig a" style="--d:.48s"><span class="led tk"></span><span>Short tick<small>tag read and sent</small></span></div>
+      <div class="sig a" style="--d:.55s"><span class="led e"></span><span>3 long red and a beep<small>RC522 not responding</small></span></div>
+    </div>
+    <div class="dev a" style="--d:.3s">
+      <button class="snd" id="snd">Sound: off</button>
+      <div class="body"><div class="win">scan window</div><div class="leds"><i class="R" data-n="red"></i><i class="G" data-n="green"></i><i class="Y" data-n="yellow"></i></div><div class="grip"></div></div>
+      <div class="state" id="st8">&nbsp;</div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide s9" data-notes="This is our web application. The scanner has no screen, so the phone is the main interface. The operator chooses the device and the mode here: inventory, count or tag binding. The front end is written in React and opens in the phone browser. The back end is Node.js with Express. Inside the server runs an MQTT broker that receives data from the scanner, SQLite stores the data, and Socket.IO updates the page live. For the accounting system we use a mock ERP with an adapter ready for 1C.">
+    <h2 class="t a" style="--d:.05s">Software</h2>
+    <div class="stack">
+      <div class="a" style="--d:.2s">Web app: React<small>opens in the phone browser</small></div>
+      <div class="a" style="--d:.28s">Server: Node.js and Express<small>one process for everything</small></div>
+      <div class="a" style="--d:.36s">MQTT broker inside the server<small>receives data from the scanner</small></div>
+      <div class="a" style="--d:.44s">SQLite database<small>stores every read</small></div>
+      <div class="a" style="--d:.52s">Socket.IO<small>live counter without reloading</small></div>
+      <div class="a" style="--d:.6s">Mock ERP<small>adapter ready for 1C</small></div>
+    </div>
+    <div class="win a" style="--d:.3s"><div class="tb"><i></i><i></i><i></i><span>localhost:5173</span></div><div class="scr"><img src="assets/webapp.webp" alt="Web app"></div></div>
+    <div class="note a" style="--d:.6s">The operator picks the scanner and the mode here: inventory, count or tag binding.</div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide s10" data-notes="The ESP32 firmware is written on the Arduino framework. While the trigger is held, the RC522 reads the tag UID over SPI. The scanner beeps and every 200 milliseconds sends the new tags as JSON over Wi-Fi with MQTT. The web app sends the selected mode back, and the LEDs show it. We have three firmwares: a hardware test, a standalone demo where the ESP32 creates its own Wi-Fi network, and the main scanner firmware.">
+    <h2 class="t a" style="--d:.05s">Code</h2>
+    <div class="l">
+      <p class="p a" style="--d:.2s">ESP32 firmware on the Arduino framework. While the trigger is held, the RC522 reads the tag UID over SPI and the scanner beeps. Every 200 ms the new tags go to the server as JSON over MQTT. The web app sends the mode back and the LEDs show it.</p>
+      <div class="fw a" style="--d:.4s">
+        <div><span class="n">esp32_hw_test</span>hardware test</div>
+        <div><span class="n">esp32_demo</span>standalone demo, own Wi-Fi</div>
+        <div><span class="n">esp32_scanner</span>main scanner, MQTT</div>
+      </div>
+    </div>
+    <div class="code a" style="--d:.25s">
+      <div class="tb">esp32_scanner / main.cpp (abridged)</div>
+<pre><span class="ln2" style="--i:0"><span class="kw">void</span> <span class="fn">publishBatch</span>() {</span><span class="ln2" style="--i:1">  <span class="kw">if</span> (batch.<span class="fn">empty</span>()) <span class="kw">return</span>;</span><span class="ln2" style="--i:2">  <span class="ty">JsonDocument</span> doc;</span><span class="ln2" style="--i:3">  doc[<span class="st">"seq"</span>] = ++seq;</span><span class="ln2" style="--i:4">  doc[<span class="st">"ts"</span>]  = <span class="fn">millis</span>();</span><span class="ln2" style="--i:5">  <span class="ty">JsonArray</span> tags = doc[<span class="st">"tags"</span>].<span class="fn">to</span>&lt;<span class="ty">JsonArray</span>&gt;();</span><span class="ln2" style="--i:6">  <span class="kw">for</span> (<span class="kw">auto</span>&amp; kv : batch) {</span><span class="ln2" style="--i:7">    <span class="ty">JsonObject</span> t = tags.<span class="fn">add</span>&lt;<span class="ty">JsonObject</span>&gt;();</span><span class="ln2" style="--i:8">    t[<span class="st">"epc"</span>] = kv.first;   <span class="cm">// tag UID</span></span><span class="ln2" style="--i:9">  }</span><span class="ln2" style="--i:10">  <span class="fn">serializeJson</span>(doc, buf, <span class="kw">sizeof</span>(buf));</span><span class="ln2" style="--i:11">  mqtt.<span class="fn">publish</span>(topicTags.<span class="fn">c_str</span>(), buf, n);</span><span class="ln2" style="--i:12">  batch.<span class="fn">clear</span>();</span><span class="ln2" style="--i:13">}</span><span class="ln2" style="--i:14"><span class="cm">// every PUBLISH_EVERY_MS = 200</span></span><span class="ln2" style="--i:15"><span class="kw">if</span> (<span class="fn">millis</span>() - lastPublish &gt;= <span class="nu">200</span>) {</span><span class="ln2" style="--i:16">  <span class="fn">beep</span>(<span class="nu">15</span>);          <span class="cm">// short tick</span></span><span class="ln2" style="--i:17">  <span class="fn">publishBatch</span>();<span class="cur"></span></span><span class="ln2" style="--i:18">}</span></pre>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide s11" data-notes="This slide shows the full stack and how data moves in real time. While the trigger is held, the RC522 reads the tag UID over SPI. Every 200 milliseconds the ESP32 sends the new tags as a JSON message over Wi-Fi using MQTT, like the example on the right. The server saves each read in SQLite and immediately pushes it to the web app with Socket.IO, so the counter grows without reloading the page. The web app also sends the chosen mode back to the scanner through the cmd topic. At the end the report goes to the ERP with one button.">
+    <h2 class="t a" style="--d:.05s">Full stack and real-time data</h2>
+    <div class="flow" id="flow">
+      <div class="ln1" style="left:240px;width:130px"></div>
+      <div class="ln1" style="left:590px;width:130px"></div>
+      <div class="ln1" style="left:1020px;width:140px"></div>
+      <div class="ln1" style="left:1380px;width:120px"></div>
+      <div class="lbl2" style="left:240px;width:130px;top:92px">SPI</div>
+      <div class="lbl2" style="left:590px;width:130px;top:92px">Wi-Fi, MQTT</div>
+      <div class="lbl2" style="left:1020px;width:140px;top:92px">Socket.IO</div>
+      <div class="lbl2" style="left:1380px;width:120px;top:92px">1 button</div>
+      <div class="node panel a" data-n="0" style="--d:.2s;left:20px;width:220px"><div class="ib"><svg class="ic"><use href="#i-tag"/></svg></div><b>Tag, RC522</b><small>reads the UID</small></div>
+      <div class="node panel a" data-n="1" style="--d:.3s;left:370px;width:220px"><div class="ib"><svg class="ic"><use href="#i-chip"/></svg></div><b>ESP32</b><small>every 200 ms</small></div>
+      <div class="node panel a" data-n="2" style="--d:.4s;left:720px;width:300px"><div class="ib"><svg class="ic"><use href="#i-server"/></svg></div><b>Server</b><small>MQTT broker, SQLite</small></div>
+      <div class="node panel a" data-n="3" style="--d:.5s;left:1160px;width:220px"><div class="ib"><svg class="ic"><use href="#i-phone"/></svg></div><b>Web app</b><small>tags: <span id="wc" style="color:var(--grn);font-weight:700">0</span></small></div>
+      <div class="node panel a" data-n="4" style="--d:.6s;left:1500px;width:200px"><div class="ib"><svg class="ic"><use href="#i-erp"/></svg></div><b>ERP</b><small>final report</small></div>
+      <div class="lane2"><span>mode back: rfid/esp32-01/cmd</span></div>
+      <div class="pk" id="pk"></div><div class="pk" id="pm"></div>
+    </div>
+    <div class="steps" id="steps">
+      <div class="stp a" style="--d:.7s"><i>1</i>Trigger held: the RC522 reads the tag UID over SPI</div>
+      <div class="stp a" style="--d:.75s"><i>2</i>The ESP32 sends JSON over Wi-Fi via MQTT every 200 ms</div>
+      <div class="stp a" style="--d:.8s"><i>3</i>The server saves each read in SQLite</div>
+      <div class="stp a" style="--d:.85s"><i>4</i>Socket.IO pushes it to the web app and the counter grows</div>
+      <div class="stp a" style="--d:.9s"><i>5</i>The web app sends the mode back (topic …/cmd)</div>
+      <div class="stp a" style="--d:.95s"><i>6</i>The final report goes to the ERP with one button</div>
+    </div>
+    <div class="json mono a" style="--d:.7s"><small>MQTT message from the scanner, topic rfid/esp32-01/tags</small><span id="js"></span></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide s12" data-notes="Thank you for your attention. Now we can show the live demo: we choose a mode on the phone, scan a tag with the scanner, and you will see the counter update in real time. We are ready for your questions.">
+    <h2 class="a" style="--d:.1s">Thank you</h2>
+    <div class="sub a" style="--d:.3s">for your attention</div>
+    <div class="demo a" style="--d:.5s"><div><b>1</b>Choose a mode on the phone</div><div><b>2</b>Pull the trigger and scan a tag</div><div><b>3</b>Watch the counter update</div></div>
+    <div class="who a" style="--d:.7s">Zholdas A., Khamit K., Zholdasbayeva Z., Khamit M.</div>
+  </section>
+
+  <div class="hint" id="hint">← → navigate · N notes · F fullscreen</div>
+</div>
+<div id="notes"></div>
+<div id="lb" onclick="this.classList.remove('on')"><img id="lbi" alt=""></div>
+
+<script>
+(()=>{
+if(/[?&]still/.test(location.search))document.documentElement.classList.add('still');
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const stage=$('#stage'), slides=$$('.slide'), N=slides.length;
+let cur=-1, leaveT=null, timers=[];
+
+function fit(){
+  const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`;
+}
+addEventListener('resize',fit); fit();
+
+const every=(fn,ms)=>{const t=setInterval(fn,ms);timers.push(t);return t};
+const later=(fn,ms)=>{const t=setTimeout(fn,ms);timers.push(t);return t};
+const clearAll=()=>{timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[]};
+
+function go(n){
+  if(n<0||n>=N||n===cur) return;
+  const back=n<cur, prev=cur;
+  clearAll();
+  if(prev>=0){
+    slides.forEach(s=>s.classList.remove('leaving'));
+    slides[prev].classList.remove('active','back');
+    slides[prev].classList.add('leaving');
+    clearTimeout(leaveT); leaveT=setTimeout(()=>slides[prev].classList.remove('leaving'),500);
+  }
+  const s=slides[n];
+  s.classList.remove('leaving');
+  s.classList.toggle('back',back);
+  void s.offsetWidth;
+  s.classList.add('active');
+  cur=n;
+  $('#num').textContent=String(n+1).padStart(2,'0')+' / '+N;
+  $('#bar').style.width=((n+1)/N*100)+'%';
+  $('#notes').innerHTML='<b>Speaker notes</b>'+(s.dataset.notes||'');
+  history.replaceState(null,'','#'+(n+1));
+  hooks[n]&&hooks[n]();
+}
+const next=()=>go(cur+1), prev=()=>go(cur-1);
+addEventListener('keydown',e=>{
+  if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0); else if(e.key==='End')go(N-1);
+  else if(e.key==='n'||e.key==='N')$('#notes').classList.toggle('on');
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(e.key==='Escape')$('#lb').classList.remove('on');
+});
+let tx=null;
+addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)d<0?next():prev();tx=null});
+stage.addEventListener('click',e=>{
+  if(e.target.closest('button,.sig,.tabs,.btn'))return;
+  if(e.clientX>innerWidth*.5)next();else prev();
+});
+setTimeout(()=>{$('#hint').style.opacity=0},6000);
+window.openLb=src=>{$('#lbi').src=src;$('#lb').classList.add('on')};
+
+const hooks={};
+const hex7=()=>Array.from({length:7},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0').toUpperCase());
+
+// 2: reader, tag, UID
+hooks[1]=()=>{
+  const uidEl=$('#uid'),box=$('#boxes'),tag=$('#tag');let n=0;
+  uidEl.textContent='—';box.textContent='0';
+  function cycle(){
+    tag.classList.add('hit');later(()=>tag.classList.remove('hit'),450);
+    const u=hex7().join(' ');let k=0;uidEl.textContent='';
+    const t=every(()=>{uidEl.textContent=u.slice(0,++k);if(k>=u.length)clearInterval(t)},45);
+    n=(n%12)+1;box.textContent=n;
+  }
+  later(()=>{cycle();every(cycle,2700)},1200);
+};
+
+// 7: viewer tabs
+hooks[6]=()=>{
+  const imgs=$$('#v7 img'),tabs=$$('#t7 button');let i=0;
+  const show=k=>{i=k;imgs.forEach((m,j)=>m.classList.toggle('on',j===k));tabs.forEach((b,j)=>b.classList.toggle('on',j===k))};
+  tabs.forEach((b,j)=>b.onclick=()=>{show(j);clearAll();every(()=>show((i+1)%3),4200)});
+  show(0);later(()=>every(()=>show((i+1)%3),4200),2500);
+};
+
+// 8: signals
+let audio=null,sound=false;
+function beep(freq=2700,ms=90,vol=.05){
+  if(!sound)return;audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.type='square';g.gain.value=vol;
+  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+ms/1000);
+}
+$('#snd').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound: on':'Sound: off';e.target.classList.toggle('on',sound);if(sound)beep()};
+hooks[7]=()=>{
+  const rows=$$('#l8 .sig'),R=$('.dev .R'),G=$('.dev .G'),Y=$('.dev .Y'),st=$('#st8');let i=-1;
+  const set=(r,g,y)=>{R.classList.toggle('on',!!r);G.classList.toggle('on',!!g);Y.classList.toggle('on',!!y)};
+  const S=[
+    {n:'Inventory mode',run:()=>set(0,0,1)},
+    {n:'Count mode',run:()=>set(0,1,0)},
+    {n:'No server connection',run:()=>set(1,0,0)},
+    {n:'No Wi-Fi',run:()=>{let on=0;const t=every(()=>{on=!on;set(0,0,on)},500);later(()=>clearInterval(t),2400)}},
+    {n:'Tag read and sent',run:()=>{set(0,0,1);G.classList.add('on');beep(2700,40);later(()=>G.classList.remove('on'),120);later(()=>{G.classList.add('on');beep(2700,40)},700);later(()=>G.classList.remove('on'),820)}},
+    {n:'RC522 not responding',run:()=>{set(0,0,0);[0,800,1600].forEach(d=>{later(()=>{R.classList.add('on');beep(1200,500,.06)},d);later(()=>R.classList.remove('on'),d+500)})}}
+  ];
+  function pick(k){i=k;rows.forEach((r,j)=>r.classList.toggle('on',j===k));st.textContent=S[k].n;set(0,0,0);S[k].run()}
+  rows.forEach((r,j)=>r.onclick=()=>{clearAll();pick(j);every(()=>pick((i+1)%S.length),3000)});
+  later(()=>{pick(0);every(()=>pick((i+1)%S.length),3000)},900);
+};
+
+// 11: data flow
+hooks[10]=()=>{
+  const flow=$('#flow'),pk=$('#pk'),pm=$('#pm'),nodes=$$('.node',flow),steps=$$('#steps .stp'),wc=$('#wc'),js=$('#js');
+  let seq=11,tags=0;
+  const seg=['M240 125 L370 125','M590 125 L720 125','M1020 125 L1160 125','M1380 125 L1500 125'];
+  const back='M1270 220 L1270 298 L480 298 L480 220';
+  const run=(el,path,ms,onEnd)=>{
+    el.style.offsetPath=`path('${path}')`;el.style.opacity=1;
+    const a=el.animate([{offsetDistance:'0%'},{offsetDistance:'100%'}],{duration:ms,easing:'ease-in-out',fill:'forwards'});
+    a.onfinish=()=>{el.style.opacity=0;onEnd&&onEnd()};
+  };
+  const hot=(k,ms=900)=>{nodes[k].classList.add('hot');later(()=>nodes[k].classList.remove('hot'),ms)};
+  const showJs=()=>{
+    js.textContent=`{\n  "seq": ${++seq},\n  "ts": ${40000+seq*200},\n  "tags": [{"epc": "${hex7().join('')}",\n           "rssi": null}]\n}`;
+  };
+  const sel=k=>steps.forEach((s,j)=>s.classList.toggle('on',j===k));
+  const T=[
+    ()=>{sel(0);hot(0);run(pk,seg[0],900)},
+    ()=>{sel(1);hot(1);showJs();run(pk,seg[1],900)},
+    ()=>{sel(2);hot(2,1100)},
+    ()=>{sel(3);tags++;run(pk,seg[2],900,()=>{hot(3);wc.textContent=tags})},
+    ()=>{sel(4);run(pm,back,1500,()=>hot(1))},
+    ()=>{sel(5);run(pm,seg[3],900,()=>hot(4))}
+  ];
+  js.textContent='{\n  "seq": 11,\n  "ts": 40000,\n  "tags": [{"epc": "04A3B21C6E5D80",\n           "rssi": null}]\n}';
+  let k=0;
+  later(()=>{T[0]();every(()=>{k=(k+1)%T.length;T[k]()},1800)},1300);
+};
+
+const h=parseInt(location.hash.slice(1),10);
+go(h>=1&&h<=N?h-1:0);
+})();
+</script>
+</body>
+</html>
